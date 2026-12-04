@@ -27,7 +27,9 @@ import { SongRender } from '../song-render/song-render';
     <app-dialog
       size="large"
       [title]="heading()"
+      [isEscapeBack]="true"
       data-testid="song-preview-dialog"
+      (back)="back.emit()"
       (closed)="closed.emit()"
     >
       <div class="preview">

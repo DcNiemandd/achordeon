@@ -520,6 +520,81 @@ test.describe('a song from a song site', () => {
     await expect(row(page, 'Pluck – Band')).toHaveCount(1);
   });
 
+  /** Search for "band" and open the first result. */
+  async function openPreview(page: Page) {
+    await page.getByTestId('songs-song-site').click();
+    await page.getByTestId('song-site-query').fill('band');
+    await page.getByTestId('song-site-search').click();
+    await page.getByTestId('song-site-result').first().click();
+    await expect(page.getByTestId('song-preview-dialog')).toBeVisible();
+  }
+
+  test('Esc in the preview is Back, not Close', async ({ page }) => {
+    await songSites(page, ok);
+    await openPreview(page);
+
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('song-preview-dialog')).toBeHidden();
+    await expect(page.getByTestId('song-site-result')).toHaveCount(2);
+
+    // On the search, Esc still closes.
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('song-site-dialog')).toBeHidden();
+  });
+
+  test('browser back steps out one dialog at a time, staying in Songs', async ({
+    page,
+  }) => {
+    const calls = await songSites(page, ok);
+    const songs = page.url();
+    await openPreview(page);
+
+    await page.goBack();
+    await expect(page.getByTestId('song-preview-dialog')).toBeHidden();
+    await expect(page.getByTestId('song-site-result')).toHaveCount(2);
+    expect(calls['find']).toBe(1);
+
+    await page.goBack();
+    await expect(page.getByTestId('song-site-dialog')).toBeHidden();
+    expect(page.url()).toBe(songs);
+    await expect(page.getByTestId('songs-song-site')).toBeVisible();
+  });
+
+  test('a dialog closed from inside leaves no step behind in history', async ({
+    page,
+  }) => {
+    await songSites(page, ok);
+    await page.goto('settings');
+    await page.goto('songs');
+    await openPreview(page);
+
+    // Back in the dialog, then Cancel: one browser back now leaves Songs.
+    await page.getByTestId('song-preview-back').click();
+    await page.getByTestId('song-site-cancel').click();
+    await expect(page.getByTestId('song-site-dialog')).toBeHidden();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/settings/);
+  });
+
+  test('back from a song just imported is Songs, not the dialog', async ({
+    page,
+  }) => {
+    await songSites(page, ok);
+    await page.goto('settings');
+    await page.goto('songs');
+    const songs = page.url();
+    await openPreview(page);
+    await page.getByTestId('song-preview-import').click();
+    await expect(page).toHaveURL(/\/songs\/.+\/edit$/);
+
+    await page.goBack();
+    await expect(page).toHaveURL(songs);
+    await expect(page.getByTestId('song-site-dialog')).toBeHidden();
+    // No dialog steps left between Songs and where it was opened from.
+    await page.goBack();
+    await expect(page).toHaveURL(/\/settings/);
+  });
+
   test('a site that fails is named above what the others found', async ({
     page,
   }) => {

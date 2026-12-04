@@ -237,9 +237,16 @@ export class Dialog {
    * point rather than a sidebar to it — the song preview's render. */
   readonly size = input<'default' | 'large'>('default');
 
+  /** Esc means a step back rather than close: for a dialog that replaced
+   * another, which Esc should return to. The close button still closes. */
+  readonly isEscapeBack = input(false);
+
   /** Esc, the close button, or the scrim. The caller decides what that means —
    * a dialog does not get to unmount itself. */
   readonly closed = output<void>();
+
+  /** Esc, when `isEscapeBack`. */
+  readonly back = output<void>();
 
   protected readonly isModal = computed(() => this.mode() === 'viewport');
   protected readonly closeLabel = $localize`:@@dialog.close:Close`;
@@ -260,7 +267,8 @@ export class Dialog {
    */
   protected onEscape(event: Event): void {
     event.stopPropagation();
-    this.closed.emit();
+    if (this.isEscapeBack()) this.back.emit();
+    else this.closed.emit();
   }
 
   /**
