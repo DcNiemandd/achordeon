@@ -24,7 +24,11 @@ import {
 } from '@achordeon/shared/data-access';
 import { UiStore } from './shared/layout';
 import { SongPreviewDialog, SongSiteDialog } from './shared/song-site';
-import type { SongSitePick, SongSiteResultGroup } from './shared/song-site';
+import type {
+  SongSiteNoticeItem,
+  SongSitePick,
+  SongSiteResult,
+} from './shared/song-site';
 
 @Component({
   selector: 'app-song-site-host',
@@ -36,8 +40,8 @@ import type { SongSitePick, SongSiteResultGroup } from './shared/song-site';
         <app-song-preview-dialog
           [title]="preview.song.title"
           [artist]="preview.song.artist"
-          [siteName]="siteName(preview.song.site)"
-          [url]="preview.song.url"
+          [siteName]="siteName(shownVersion()?.site)"
+          [url]="shownVersion()?.url ?? ''"
           [versions]="versionLabels()"
           [version]="preview.version"
           [svg]="svg()"
@@ -52,7 +56,8 @@ import type { SongSitePick, SongSiteResultGroup } from './shared/song-site';
         <app-song-site-dialog
           [query]="flow.query()"
           [urlHints]="urlHints()"
-          [groups]="groups()"
+          [results]="results()"
+          [notices]="notices()"
           [failure]="flow.failure()"
           [isBusy]="flow.isBusy()"
           (submitted)="flow.submit($event)"
@@ -85,20 +90,50 @@ export class SongSiteHost {
     this.flow.sites().map((site) => site.urlHint),
   );
 
-  protected readonly groups = computed<SongSiteResultGroup[] | null>(() => {
-    const groups = this.flow.groups();
-    if (!groups) return null;
-    return groups.map((group) => ({
-      site: group.site,
-      siteName: this.siteName(group.site),
-      notice: group.groupError,
-      results: group.results,
+  protected readonly results = computed<SongSiteResult[] | null>(() => {
+    const found = this.flow.found();
+    if (!found) return null;
+    return found.hits.map((hit) => ({
+      title: hit.title,
+      artist: hit.artist,
+      siteNames: [...new Set(hit.sources.map((s) => this.siteName(s.site)))],
+      sources: hit.sources,
     }));
   });
 
-  protected readonly versionLabels = computed(
-    () => this.flow.preview()?.song.versions?.map((v) => v.label) ?? [],
+  protected readonly notices = computed<SongSiteNoticeItem[]>(
+    () =>
+      this.flow.found()?.unavailable.map((notice) => ({
+        siteName: this.siteName(notice.site),
+        reason: notice.reason,
+      })) ?? [],
   );
+
+  /** The version on show: its site is the "from", its page the link. */
+  protected readonly shownVersion = computed(() => {
+    const preview = this.flow.preview();
+    return preview?.song.versions[preview.version];
+  });
+
+  /**
+   * The picker's names (ADR-0020). From one site, the site's own labels; from
+   * several, each led by its site, `Plný zpěvník · G, capo 2`. A name that
+   * would repeat is numbered, so no two entries read the same.
+   */
+  protected readonly versionLabels = computed(() => {
+    const versions = this.flow.preview()?.song.versions ?? [];
+    const isMixed = new Set(versions.map((v) => v.site)).size > 1;
+    const labels = versions.map((v) =>
+      isMixed || !v.label
+        ? [this.siteName(v.site), v.label].filter(Boolean).join(' · ')
+        : v.label,
+    );
+    return labels.map((label, i) =>
+      labels.indexOf(label) !== labels.lastIndexOf(label)
+        ? `${label} (${labels.slice(0, i + 1).filter((l) => l === label).length})`
+        : label,
+    );
+  });
 
   /** The new song as it will print: the user's own defaults, no overrides. */
   private readonly plan = computed(() => {
@@ -121,12 +156,12 @@ export class SongSiteHost {
     return box && box.height > 0 ? box.width / box.height : 210 / 297;
   });
 
-  protected siteName(site: number): string {
+  protected siteName(site: number | undefined): string {
     return this.flow.sites().find((s) => s.site === site)?.name ?? '';
   }
 
   protected choose(pick: SongSitePick): void {
-    void this.flow.choose(pick.site, pick.id);
+    void this.flow.choose(pick.sources);
   }
 
   /** One new song, then the editor (Q20). */

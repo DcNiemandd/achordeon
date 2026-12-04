@@ -1,9 +1,11 @@
-// The Song sites contract (plan phase 5, ADR-0019): `sites`, `search`, `song`.
+// The Song sites contract (plan phase 5, ADR-0019, ADR-0020): `sites`, `find`,
+// `song`.
 //
 // Kept apart from `index.ts` so it can be driven without a server, a database
 // or the network: everything it reaches out to arrives in `Deps`.
 
-import type { Fetch } from './site.ts';
+import { merge, type Source } from './merge.ts';
+import type { Fetch, SongPage } from './site.ts';
 import { SITES } from './sites.ts';
 
 export interface Deps {
@@ -34,7 +36,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   }
 
   // Only what reaches a site is counted: asking which sites there are is free.
-  if (body.action === 'search' || body.action === 'song') {
+  if (body.action === 'find' || body.action === 'song') {
     if (await deps.isRateLimited(req)) return fail(429, 'rate-limited');
   }
 
@@ -47,12 +49,12 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
           urlHint,
         })),
       );
-    case 'search': {
+    case 'find': {
       const q = typeof body.q === 'string' ? body.q.trim() : '';
       if (q.length < QUERY_MIN || q.length > QUERY_MAX) {
         return fail(400, 'bad-query');
       }
-      return ok(await search(q, deps));
+      return ok(await find(q, deps));
     }
     case 'song':
       return await song(body, deps);
@@ -66,67 +68,120 @@ const QUERY_MIN = 2;
 const QUERY_MAX = 200;
 
 /**
- * Every site at once, each in its own group and its own order (plan Q16).
+ * Every site at once, merged into one ranked list (ADR-0020).
  *
- * A site that fails or is slow costs only its own group: the rest still answer,
- * and the group says why it is empty, as a code the app words.
+ * A site that fails or is slow costs only its own hits: the rest still answer,
+ * and `unavailable` names it with a code the app words.
  */
-function search(q: string, deps: Deps) {
-  return Promise.all(
+async function find(q: string, deps: Deps) {
+  const answers = await Promise.all(
     [...SITES].map(async ([site, adapter]) => {
       try {
         return {
           site,
-          results: await withTimeout(deps, (fetch) => adapter.search(q, fetch)),
+          hits: await withTimeout(deps, (fetch) => adapter.search(q, fetch)),
         };
       } catch (error) {
-        return { site, groupError: errorCode(error), results: [] };
+        return { site, hits: [], reason: errorCode(error) };
       }
     }),
   );
+  return {
+    hits: merge(q, answers),
+    unavailable: answers.flatMap(({ site, reason }) =>
+      reason ? [{ site, reason }] : [],
+    ),
+  };
 }
 
+/** More than this is not one song, it is a crawl. */
+const SOURCES_MAX = 8;
+
 /**
- * One song, raw: the function never converts (plan, contract). The first
- * version is the text; `versions` is there only when there is a choice (Q57).
+ * One song, raw, from every source at once: the function never converts (plan,
+ * contract). Each version says which site it came from, for "from <site>"
+ * (ADR-0020). A source that fails leaves the others; the song is missing only
+ * when no source has it, and down only when every source is.
  */
 async function song(
   body: Record<string, unknown>,
   deps: Deps,
 ): Promise<Response> {
-  let site = typeof body.site === 'number' ? body.site : NaN;
-  let id = typeof body.id === 'string' ? body.id : '';
+  let sources: Source[] | null;
   if (typeof body.url === 'string') {
     // The site decides whether a link is one of its songs (plan Q15).
     const found = fromUrl(body.url);
     if (!found) return fail(422, 'unsupported-url');
-    [site, id] = found;
+    sources = [found];
+  } else {
+    sources = readSources(body.sources);
+    if (!sources) return fail(400, 'bad-song');
   }
-  const adapter = SITES.get(site);
-  if (!adapter || !id) return fail(400, 'bad-song');
 
-  let page;
-  try {
-    page = await withTimeout(deps, (fetch) => adapter.song(id, fetch));
-  } catch (error) {
-    const code = errorCode(error);
+  const pages = await Promise.all(
+    sources.map(async ({ site, id }) => {
+      const adapter = SITES.get(site)!;
+      try {
+        const page = await withTimeout(deps, (fetch) =>
+          adapter.song(id, fetch),
+        );
+        return { site, id, page };
+      } catch (error) {
+        return { site, id, error: errorCode(error) };
+      }
+    }),
+  );
+
+  const found = pages.filter(
+    (p): p is { site: number; id: string; page: SongPage } =>
+      !!p.page && p.page.versions.length > 0,
+  );
+  if (found.length === 0) {
+    const errors = pages.flatMap((p) => (p.error ? [p.error] : []));
+    if (errors.length < pages.length) return fail(404, 'not-found');
+    const code = errors.includes('unavailable') ? 'unavailable' : 'timeout';
     return fail(code === 'timeout' ? 504 : 502, code);
   }
-  if (!page || page.versions.length === 0) return fail(404, 'not-found');
 
+  const [first] = found;
   return ok({
-    site,
-    title: page.title,
-    artist: page.artist,
-    ...(page.versions.length > 1 ? { versions: page.versions } : {}),
-    text: page.versions[0].text,
-    format: adapter.format,
-    url: adapter.urlOf(id),
+    title: first.page.title,
+    artist: first.page.artist,
+    versions: found.flatMap(({ site, id, page }) => {
+      const adapter = SITES.get(site)!;
+      return page.versions.map(({ label, text }) => ({
+        site,
+        label,
+        text,
+        format: adapter.format,
+        url: adapter.urlOf(id),
+      }));
+    }),
   });
 }
 
+/** `[{ site, id }, …]` naming sites we have, or null. */
+function readSources(raw: unknown): Source[] | null {
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > SOURCES_MAX) {
+    return null;
+  }
+  const sources: Source[] = [];
+  for (const s of raw as Record<string, unknown>[]) {
+    if (
+      typeof s?.site !== 'number' ||
+      !SITES.has(s.site) ||
+      typeof s.id !== 'string' ||
+      s.id === ''
+    ) {
+      return null;
+    }
+    sources.push({ site: s.site, id: s.id });
+  }
+  return sources;
+}
+
 /** The site and our id for a pasted link, or null when no site reads it. */
-function fromUrl(raw: string): [number, string] | null {
+function fromUrl(raw: string): Source | null {
   let url: URL;
   try {
     url = new URL(raw.trim());
@@ -136,7 +191,7 @@ function fromUrl(raw: string): [number, string] | null {
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
   for (const [site, adapter] of SITES) {
     const id = adapter.idFromUrl(url);
-    if (id !== null) return [site, id];
+    if (id !== null) return { site, id };
   }
   return null;
 }

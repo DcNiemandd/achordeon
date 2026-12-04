@@ -365,24 +365,55 @@ test.describe('download as ChordPro', () => {
 });
 
 test.describe('a song from a song site', () => {
-  const SITES = [{ site: 1, name: 'Test site', urlHint: 'site.example' }];
+  const SITES = [
+    { site: 1, name: 'Test site', urlHint: 'site.example' },
+    { site: 2, name: 'Other site', urlHint: 'other.example' },
+  ];
+  /** On both sites: two versions on the first, a chord sheet on the second. */
   const PLUCK = {
-    site: 1,
     title: 'Pluck',
     artist: 'Band',
-    text: '{title: Pluck}\n{artist: Band}\n[Am]First words\n',
     versions: [
       {
+        site: 1,
         label: 'Version 1',
         text: '{title: Pluck}\n{artist: Band}\n[Am]First words\n',
+        format: 'chordpro',
+        url: 'https://site.example/pluck',
       },
       {
+        site: 1,
         label: 'Capo 2',
         text: '{title: Pluck}\n{artist: Band}\n[C]Other words\n',
+        format: 'chordpro',
+        url: 'https://site.example/pluck',
+      },
+      {
+        site: 2,
+        label: '',
+        text: 'G\nSheet words\n',
+        format: 'chord-sheet',
+        url: 'https://other.example/band/pluck',
       },
     ],
-    format: 'chordpro',
-    url: 'https://site.example/pluck',
+  };
+  const FOUND = {
+    hits: [
+      {
+        title: 'Pluck',
+        artist: 'Band',
+        sources: [
+          { site: 1, id: 'pluck' },
+          { site: 2, id: 'band/pluck' },
+        ],
+      },
+      {
+        title: 'Strum',
+        artist: 'Band',
+        sources: [{ site: 2, id: 'band/strum' }],
+      },
+    ],
+    unavailable: [],
   };
 
   /**
@@ -423,16 +454,7 @@ test.describe('a song from a song site', () => {
   const ok = (body: { action: string }) => ({
     status: 200,
     body:
-      body.action === 'sites'
-        ? SITES
-        : body.action === 'search'
-          ? [
-              {
-                site: 1,
-                results: [{ id: 'pluck', title: 'Pluck', artist: 'Band' }],
-              },
-            ]
-          : PLUCK,
+      body.action === 'sites' ? SITES : body.action === 'find' ? FOUND : PLUCK,
   });
 
   test('search, preview, back to the same results, and import into the editor', async ({
@@ -445,12 +467,17 @@ test.describe('a song from a song site', () => {
     await page.getByTestId('song-site-query').fill('band');
     await page.getByTestId('song-site-search').click();
 
+    // One list: a song on both sites is one row with both tags (ADR-0020).
     const result = page.getByTestId('song-site-result');
-    await expect(result).toHaveCount(1);
-    await expect(page.getByTestId('song-site-group')).toContainText(
+    await expect(result).toHaveCount(2);
+    await expect(result.first().getByTestId('song-site-tag')).toHaveText([
       'Test site',
-    );
-    await result.click();
+      'Other site',
+    ]);
+    await expect(result.nth(1).getByTestId('song-site-tag')).toHaveText([
+      'Other site',
+    ]);
+    await result.first().click();
 
     // The preview replaces the search, it does not stack on it (Q18).
     const preview = page.getByTestId('song-preview-dialog');
@@ -458,18 +485,32 @@ test.describe('a song from a song site', () => {
     await expect(page.getByTestId('song-site-dialog')).toBeHidden();
     await expect(page.getByTestId('song-preview-source')).toHaveAttribute(
       'href',
-      PLUCK.url,
+      'https://site.example/pluck',
+    );
+
+    // Every site's versions in one picker, each led by its site; the link
+    // follows the version on show.
+    const version = page.getByTestId('song-preview-version');
+    await expect(version.locator('option')).toHaveText([
+      'Test site · Version 1',
+      'Test site · Capo 2',
+      'Other site',
+    ]);
+    await version.selectOption('2');
+    await expect(page.getByTestId('song-preview-source')).toHaveAttribute(
+      'href',
+      'https://other.example/band/pluck',
     );
 
     // Back is the same list, not a new search.
     await page.getByTestId('song-preview-back').click();
     await expect(page.getByTestId('song-site-query')).toHaveValue('band');
-    await expect(result).toHaveCount(1);
-    expect(calls['search']).toBe(1);
+    await expect(result).toHaveCount(2);
+    expect(calls['find']).toBe(1);
 
     // The second version is the one that comes in.
-    await result.click();
-    await page.getByTestId('song-preview-version').selectOption('1');
+    await result.first().click();
+    await version.selectOption('1');
     await page.getByTestId('song-preview-import').click();
 
     await expect(page).toHaveURL(/\/songs\/.+\/edit$/);
@@ -479,9 +520,34 @@ test.describe('a song from a song site', () => {
     await expect(row(page, 'Pluck – Band')).toHaveCount(1);
   });
 
+  test('a site that fails is named above what the others found', async ({
+    page,
+  }) => {
+    await songSites(page, (body) =>
+      body.action === 'find'
+        ? {
+            status: 200,
+            body: {
+              hits: FOUND.hits.slice(1),
+              unavailable: [{ site: 1, reason: 'timeout' }],
+            },
+          }
+        : ok(body),
+    );
+
+    await page.getByTestId('songs-song-site').click();
+    await page.getByTestId('song-site-query').fill('band');
+    await page.getByTestId('song-site-search').click();
+
+    await expect(page.getByTestId('song-site-notice')).toHaveText(
+      'Test site took too long to answer.',
+    );
+    await expect(page.getByTestId('song-site-result')).toHaveCount(1);
+  });
+
   test('says so when the searches run out', async ({ page }) => {
     await songSites(page, (body) =>
-      body.action === 'search'
+      body.action === 'find'
         ? { status: 429, body: { reason: 'rate-limited' } }
         : ok(body),
     );

@@ -1,5 +1,5 @@
 // SongSiteFlow — the Song site dialog and the Song preview dialog's one state
-// (plans/import-chord-sheets.md phase 6, Q15–Q20, Q59–Q62).
+// (plans/import-chord-sheets.md phase 6, Q15–Q20, Q59–Q62; ADR-0020).
 //
 // Driven with a fake SongSiteService, so nothing here reaches the function.
 
@@ -14,34 +14,45 @@ import { SongSiteFlow } from './song-site-flow';
 import {
   SongSiteError,
   SongSiteService,
-  type SongSiteGroup,
+  type SongSiteFound,
   type SongSiteSong,
 } from './song-site-service';
 
 /** As plnyzpevnik writes it: ChordPro, German chords, no {title}. */
 const POHODA: SongSiteSong = {
-  site: 1,
   title: 'Pohoda',
   artist: 'Sám Sebou',
-  text: '{start_of_verse: P1}\n[Ami]Dnes ráno [H7]kávou\n{end_of_verse}',
-  format: 'chordpro',
-  url: 'https://plnyzpevnik.cz/zpevnik/sam-sebou/pohoda',
+  versions: [
+    {
+      site: 1,
+      label: 'Version 1',
+      text: '{start_of_verse: P1}\n[Ami]Dnes ráno [H7]kávou\n{end_of_verse}',
+      format: 'chordpro',
+      url: 'https://plnyzpevnik.cz/zpevnik/sam-sebou/pohoda',
+    },
+  ],
 };
 
-const SITES = [{ site: 1, name: 'Plný zpěvník', urlHint: 'plnyzpevnik.cz' }];
-
-const GROUPS: SongSiteGroup[] = [
-  {
-    site: 1,
-    results: [{ id: 'sam-sebou/pohoda', title: 'Pohoda', artist: 'Sám Sebou' }],
-  },
+const SITES = [
+  { site: 1, name: 'Plný zpěvník', urlHint: 'plnyzpevnik.cz' },
+  { site: 2, name: 'Velký zpěvník', urlHint: 'velkyzpevnik.cz' },
 ];
+
+const SOURCES = [
+  { site: 1, id: 'sam-sebou/pohoda' },
+  { site: 2, id: 'sam-sebou/pohoda' },
+];
+
+const FOUND: SongSiteFound = {
+  hits: [{ title: 'Pohoda', artist: 'Sám Sebou', sources: SOURCES }],
+  unavailable: [],
+};
 
 function setup() {
   const songSites = {
     isAvailable: () => true,
     sites: jest.fn(async () => SITES),
-    search: jest.fn(async (): Promise<SongSiteGroup[]> => GROUPS),
+    find: jest.fn(async (): Promise<SongSiteFound> => FOUND),
     song: jest.fn(async (): Promise<SongSiteSong> => {
       throw new Error('no song set up');
     }),
@@ -69,13 +80,13 @@ describe('SongSiteFlow', () => {
     expect(flow.sites()).toEqual(SITES);
   });
 
-  it('searches every site for what was typed, and shows each site’s group', async () => {
+  it('searches every site for what was typed, and keeps the one list', async () => {
     const { flow, songSites } = setup();
     await flow.open();
     await flow.submit('  pohoda ');
-    expect(songSites.search).toHaveBeenCalledWith('pohoda');
+    expect(songSites.find).toHaveBeenCalledWith('pohoda');
     expect(flow.query()).toBe('  pohoda ');
-    expect(flow.groups()).toEqual(GROUPS);
+    expect(flow.found()).toEqual(FOUND);
   });
 
   it('opens a pasted link straight in the preview, converted into English', async () => {
@@ -83,7 +94,7 @@ describe('SongSiteFlow', () => {
     songSites.song.mockResolvedValue(POHODA);
     await flow.open();
     await flow.submit('https://plnyzpevnik.cz/zpevnik/sam-sebou/pohoda ');
-    expect(songSites.search).not.toHaveBeenCalled();
+    expect(songSites.find).not.toHaveBeenCalled();
     expect(songSites.song).toHaveBeenCalledWith({
       url: 'https://plnyzpevnik.cz/zpevnik/sam-sebou/pohoda',
     });
@@ -96,41 +107,48 @@ describe('SongSiteFlow', () => {
     });
   });
 
-  it('opens a result in the preview, and Back finds the search as it was', async () => {
+  it('opens a result from all its sites, and Back finds the search as it was', async () => {
     const { flow, songSites } = setup();
     songSites.song.mockResolvedValue(POHODA);
     await flow.open();
     await flow.submit('pohoda');
-    await flow.choose(1, 'sam-sebou/pohoda');
-    expect(songSites.song).toHaveBeenCalledWith({
-      site: 1,
-      id: 'sam-sebou/pohoda',
-    });
+    await flow.choose(SOURCES);
+    expect(songSites.song).toHaveBeenCalledWith({ sources: SOURCES });
     expect(flow.view()).toBe('preview');
 
     flow.back();
     expect(flow.view()).toBe('search');
     expect(flow.query()).toBe('pohoda');
-    expect(flow.groups()).toEqual(GROUPS);
-    expect(songSites.search).toHaveBeenCalledTimes(1);
+    expect(flow.found()).toEqual(FOUND);
+    expect(songSites.find).toHaveBeenCalledTimes(1);
   });
 
-  it('shows another version when one is chosen', async () => {
+  it('shows another version when one is chosen, from whichever site', async () => {
     const { flow, songSites } = setup();
     songSites.song.mockResolvedValue({
       ...POHODA,
       versions: [
-        { label: 'Version 1', text: POHODA.text },
-        { label: 'Version 2', text: '[Hmi]Jinak' },
+        ...POHODA.versions,
+        {
+          site: 2,
+          label: '',
+          // A chord sheet: a chord row above the words, a Czech minor.
+          text: 'Hmi    D\nJinak tu je',
+          format: 'chord-sheet',
+          url: 'https://www.velkyzpevnik.cz/sam-sebou/pohoda',
+        },
       ],
     });
     await flow.open();
-    await flow.choose(1, 'sam-sebou/pohoda');
+    await flow.choose(SOURCES);
     flow.chooseVersion(1);
     expect(flow.preview()?.version).toBe(1);
     expect(flow.preview()?.content).toBe(
-      '* Pohoda\n** Sám Sebou\n\n[Bm]Jinak\n',
+      '* Pohoda\n** Sám Sebou\n\n[Bm]Jinak t[D]u je\n',
     );
+    // There is no third version.
+    flow.chooseVersion(2);
+    expect(flow.preview()?.version).toBe(1);
   });
 
   it('keeps a failure for the dialog to word, and stays on the search', async () => {
@@ -147,7 +165,7 @@ describe('SongSiteFlow', () => {
     const { flow, songSites, source } = setup();
     songSites.song.mockResolvedValue(POHODA);
     await flow.open();
-    await flow.choose(1, 'sam-sebou/pohoda');
+    await flow.choose(SOURCES);
     const id = await flow.importSong();
 
     const songs = await source.all();
@@ -167,7 +185,7 @@ describe('SongSiteFlow', () => {
     const { flow, songSites } = setup();
     await flow.open();
     await flow.submit(' p ');
-    expect(songSites.search).not.toHaveBeenCalled();
+    expect(songSites.find).not.toHaveBeenCalled();
     expect(songSites.song).not.toHaveBeenCalled();
   });
 });

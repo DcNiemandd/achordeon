@@ -1,4 +1,5 @@
-// SongSiteFlow — plans/import-chord-sheets.md phase 6 (Q15–Q20, Q59–Q62).
+// SongSiteFlow — plans/import-chord-sheets.md phase 6 (Q15–Q20, Q59–Q62),
+// ADR-0020.
 //
 // The one state behind the Song site dialog and the Song preview dialog. The two
 // replace each other rather than stack (Q18), so what Back returns to has to
@@ -21,8 +22,9 @@ import {
   SongSiteService,
   type SongSite,
   type SongSiteFailure,
-  type SongSiteGroup,
+  type SongSiteFound,
   type SongSiteSong,
+  type SongSiteSource,
 } from './song-site-service';
 
 export type SongSiteView = 'search' | 'preview';
@@ -30,7 +32,7 @@ export type SongSiteView = 'search' | 'preview';
 /** The song as the preview shows it and Import would write it (Q19, Q20). */
 export interface SongSitePreview {
   readonly song: SongSiteSong;
-  /** Which of `song.versions` is shown; 0 when there is only one. */
+  /** Which of `song.versions` is shown, whichever site it is from. */
   readonly version: number;
   /** "Title – Artist", the new Song's Name. */
   readonly name: string;
@@ -52,7 +54,7 @@ export class SongSiteFlow {
   private readonly _view = signal<SongSiteView>('search');
   private readonly _sites = signal<readonly SongSite[]>([]);
   private readonly _query = signal('');
-  private readonly _groups = signal<readonly SongSiteGroup[] | null>(null);
+  private readonly _found = signal<SongSiteFound | null>(null);
   private readonly _failure = signal<SongSiteFailure | null>(null);
   private readonly _isBusy = signal(false);
   private readonly _song = signal<SongSiteSong | null>(null);
@@ -64,8 +66,8 @@ export class SongSiteFlow {
   readonly sites = this._sites.asReadonly();
   /** The input as typed, kept for Back (Q18). */
   readonly query = this._query.asReadonly();
-  /** The last search's answer, per site; null before the first search. */
-  readonly groups = this._groups.asReadonly();
+  /** The last search's one ranked list; null before the first search. */
+  readonly found = this._found.asReadonly();
   /** Why the last request came to nothing, for the dialog to word (Q62). */
   readonly failure = this._failure.asReadonly();
   readonly isBusy = this._isBusy.asReadonly();
@@ -75,7 +77,7 @@ export class SongSiteFlow {
     const song = this._song();
     if (!song) return null;
     const version = this._version();
-    const text = song.versions?.[version]?.text ?? song.text;
+    const text = song.versions[version]?.text ?? '';
     return {
       song,
       version,
@@ -89,7 +91,7 @@ export class SongSiteFlow {
     this._isOpen.set(true);
     this._view.set('search');
     this._query.set('');
-    this._groups.set(null);
+    this._found.set(null);
     this._failure.set(null);
     await this.run(async () => this._sites.set(await this.songSites.sites()));
   }
@@ -108,16 +110,14 @@ export class SongSiteFlow {
         this.show(await this.songSites.song({ url: q })),
       );
     } else {
-      await this.run(async () =>
-        this._groups.set(await this.songSites.search(q)),
-      );
+      await this.run(async () => this._found.set(await this.songSites.find(q)));
     }
   }
 
-  /** A search result, into the preview (Q19). */
-  async choose(site: number, id: string): Promise<void> {
+  /** A search result, from every site that has it, into the preview (Q19). */
+  async choose(sources: readonly SongSiteSource[]): Promise<void> {
     await this.run(async () =>
-      this.show(await this.songSites.song({ site, id })),
+      this.show(await this.songSites.song({ sources })),
     );
   }
 
@@ -154,9 +154,9 @@ export class SongSiteFlow {
     this._song.set(null);
   }
 
-  /** Another of the site's versions of the same song (Q19). */
+  /** Another version of the same song, from any of its sites (Q19). */
   chooseVersion(index: number): void {
-    const count = this._song()?.versions?.length ?? 1;
+    const count = this._song()?.versions.length ?? 0;
     if (index >= 0 && index < count) this._version.set(index);
   }
 
