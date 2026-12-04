@@ -22,6 +22,7 @@ const ORIGIN = 'https://plnyzpevnik.cz';
 export const plnyzpevnik: Site = {
   name: 'Plný zpěvník',
   urlHint: 'plnyzpevnik.cz',
+  format: 'chordpro',
   async search(q, fetch) {
     const response = await fetch(
       `${ORIGIN}/api/search?q=${encodeURIComponent(q)}`,

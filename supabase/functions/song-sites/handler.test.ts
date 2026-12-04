@@ -8,14 +8,21 @@ import { handle, type Deps } from './handler.ts';
 const fixture = (name: string) =>
   Deno.readFile(new URL(`./fixtures/${name}`, import.meta.url));
 
-/** plnyzpevnik as recorded: one search, one song page, nothing else. */
+/** Each site as recorded: one search, one song page, nothing else. */
 const upstream: typeof fetch = async (input) => {
   const url = new URL(input instanceof Request ? input.url : String(input));
-  if (url.pathname === '/api/search') {
+  const at = `${url.hostname}${url.pathname}`;
+  if (at === 'plnyzpevnik.cz/api/search') {
     return new Response(await fixture('plnyzpevnik-search-pohoda.json'));
   }
-  if (url.pathname === '/zpevnik/sam-sebou/pohoda') {
+  if (at === 'plnyzpevnik.cz/zpevnik/sam-sebou/pohoda') {
     return new Response(await fixture('plnyzpevnik-song-sam-sebou-pohoda.rsc'));
+  }
+  if (at === 'www.velkyzpevnik.cz/' && url.searchParams.has('q')) {
+    return new Response(await fixture('velkyzpevnik-search-pohoda.json'));
+  }
+  if (at === 'www.velkyzpevnik.cz/kabat/pohoda') {
+    return new Response(await fixture('velkyzpevnik-song-kabat-pohoda.html'));
   }
   return new Response('not found', { status: 404 });
 };
@@ -46,23 +53,34 @@ async function post(
 Deno.test('sites: a number, a name and a link hint for each site', async () => {
   deepStrictEqual(await post({ action: 'sites' }), {
     status: 200,
-    json: [{ site: 1, name: 'Plný zpěvník', urlHint: 'plnyzpevnik.cz' }],
+    json: [
+      { site: 1, name: 'Plný zpěvník', urlHint: 'plnyzpevnik.cz' },
+      { site: 2, name: 'Velký zpěvník', urlHint: 'velkyzpevnik.cz' },
+    ],
   });
 });
 
 Deno.test('search: every site answers in a group of its own', async () => {
   const { status, json } = await post({ action: 'search', q: 'pohoda' });
   deepStrictEqual(status, 200);
-  const [group] = json as {
+  const groups = json as {
     site: number;
     results: { id: string; title: string; artist: string }[];
   }[];
-  deepStrictEqual(group.site, 1);
-  deepStrictEqual(group.results[0], {
-    id: 'sam-sebou/pohoda',
-    title: 'Pohoda',
-    artist: 'Sám Sebou',
-  });
+  deepStrictEqual(
+    groups.map((g) => [g.site, g.results[0]]),
+    [
+      [1, { id: 'sam-sebou/pohoda', title: 'Pohoda', artist: 'Sám Sebou' }],
+      [
+        2,
+        {
+          id: 'samson-jaroslav-lenk/pohoda',
+          title: 'Pohoda',
+          artist: 'Samson, Jaroslav Lenk',
+        },
+      ],
+    ],
+  );
 });
 
 Deno.test('search: a site that fails says so in its own group', async () => {
@@ -72,7 +90,10 @@ Deno.test('search: a site that fails says so in its own group', async () => {
     await post({ action: 'search', q: 'pohoda' }, { fetch: broken }),
     {
       status: 200,
-      json: [{ site: 1, groupError: 'unavailable', results: [] }],
+      json: [
+        { site: 1, groupError: 'unavailable', results: [] },
+        { site: 2, groupError: 'unavailable', results: [] },
+      ],
     },
   );
 });
@@ -92,7 +113,10 @@ Deno.test('search: a site that takes too long is given up on', async () => {
     ),
     {
       status: 200,
-      json: [{ site: 1, groupError: 'timeout', results: [] }],
+      json: [
+        { site: 1, groupError: 'timeout', results: [] },
+        { site: 2, groupError: 'timeout', results: [] },
+      ],
     },
   );
 });

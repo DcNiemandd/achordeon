@@ -120,7 +120,7 @@ async function song(
     artist: page.artist,
     ...(page.versions.length > 1 ? { versions: page.versions } : {}),
     text: page.versions[0].text,
-    format: 'chordpro',
+    format: adapter.format,
     url: adapter.urlOf(id),
   });
 }
