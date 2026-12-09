@@ -176,6 +176,17 @@ import { DialogStack } from './dialog-stack';
       );
     }
 
+    /* The large sheet, as big as it can be while still reading as a dialog:
+       no height cap, only a margin of scrim all round, and the width still
+       the A4 fraction of the height. */
+    :host(.size-max) .panel {
+      block-size: calc(100% - 2 * var(--space-6));
+      inline-size: min(
+        calc((100vh - 2 * var(--space-6)) * 210 / 297),
+        calc(100% - 2 * var(--space-6))
+      );
+    }
+
     .head {
       flex: none;
       display: flex;
@@ -234,8 +245,10 @@ export class Dialog {
   readonly title = input.required<string>();
   readonly mode = input<'viewport' | 'container'>('viewport');
   /** `default` is a form's width (520px); `large` is for content that is the
-   * point rather than a sidebar to it — the song preview's render. */
-  readonly size = input<'default' | 'large'>('default');
+   * point rather than a sidebar to it — the song preview's render; `max` is
+   * that sheet as big as the window allows, for a render to read before it is
+   * kept. */
+  readonly size = input<'default' | 'large' | 'max'>('default');
 
   /** Esc means a step back rather than close: for a dialog that replaced
    * another, which Esc should return to. The close button still closes. */
