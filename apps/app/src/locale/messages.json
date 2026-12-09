@@ -117,6 +117,8 @@
     "editor.notationHintGerman": "This is an English note name (B) in a song set to German notation, where a typed B stays B natural. The page and what you typed will differ.",
     "editor.placeholder": "Type your song here.",
     "editor.redo": "Redo",
+    "editor.removeChordsSelection": "Remove chords from selection",
+    "editor.removeChordsSong": "Remove chords from song",
     "editor.settings": "Render settings",
     "editor.sharp": "Raise this chord a semitone",
     "editor.toEnglish": "Read chords as German (H, B = B♭) and write them in English",

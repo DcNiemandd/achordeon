@@ -229,6 +229,20 @@ test.describe('the editor converts on a click', () => {
       .poll(() => text(page))
       .toBe('[B]jedna [F#]dva [Am]tři [Bb]čtyři');
   });
+
+  test('Remove chords takes them out of the selection only', async ({
+    page,
+  }) => {
+    await freshEditor(page);
+    await typeLines(page, '[C]jedna [G]dva\n[Am]tři [F]čtyři');
+
+    // The second line.
+    await page.keyboard.press('ControlOrMeta+End');
+    await page.keyboard.press('Shift+Home');
+
+    await page.getByTestId('remove-chords').click();
+    await expect.poll(() => text(page)).toBe('[C]jedna [G]dva\ntři čtyři');
+  });
 });
 
 test.describe('a chord sheet file', () => {

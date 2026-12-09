@@ -1,6 +1,5 @@
 {
   "locale": "cs",
-  "stale": [],
   "translations": {
     "actionBar.label": "Akce",
     "actionBar.rename": "Název",
@@ -118,6 +117,8 @@
     "editor.notationHintGerman": "Toto je anglický název noty (B) v písni nastavené na německou notaci, kde se napsané B čte jako H. Stránka a to, co jste napsali, se budou lišit.",
     "editor.placeholder": "Sem napište svou píseň.",
     "editor.redo": "Znovu",
+    "editor.removeChordsSelection": "Odstranit akordy z výběru",
+    "editor.removeChordsSong": "Odstranit akordy z písně",
     "editor.settings": "Nastavení vykreslení",
     "editor.sharp": "Zvýšit tento akord o půltón",
     "editor.toEnglish": "Číst akordy jako německé (H, B = B♭) a zapsat je anglicky",

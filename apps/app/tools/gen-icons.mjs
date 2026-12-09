@@ -191,6 +191,9 @@ const ICONS = {
   // German chord names written in English (plan phase 2b): a change of
   // language, which is what a note alphabet is.
   toEnglish: 'languages',
+  // The chords taken out, the words left: an eraser, because it rubs
+  // something off the page rather than rewriting it.
+  removeChords: 'eraser',
 };
 
 /** Strip the wrapper <svg> and the license comment; keep the drawing only. */
