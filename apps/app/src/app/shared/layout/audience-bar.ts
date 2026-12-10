@@ -98,7 +98,7 @@ const HOLD_KEY = 'audience-bar';
     <ng-template
       [cdkConnectedOverlay]="{ origin: menuOrigin }"
       [cdkConnectedOverlayOpen]="isMenuOpen()"
-      [cdkConnectedOverlayPositions]="positions"
+      [cdkConnectedOverlayPositions]="menuPositions"
       [cdkConnectedOverlayHasBackdrop]="true"
       cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
       (backdropClick)="closeMenu()"
@@ -452,7 +452,28 @@ export class AudienceBar {
       : this.enterFullscreenLabel;
   }
 
-  /** Opens upward: both the menu and the sheet hang off the bar. */
+  /**
+   * The menu opens upward with its end edge on More's. More is the bar's last
+   * button, so a menu centred on it hung half past the screen on a phone.
+   */
+  protected readonly menuPositions = [
+    {
+      originX: 'end' as const,
+      originY: 'top' as const,
+      overlayX: 'end' as const,
+      overlayY: 'bottom' as const,
+      offsetY: -8,
+    },
+    {
+      originX: 'end' as const,
+      originY: 'bottom' as const,
+      overlayX: 'end' as const,
+      overlayY: 'top' as const,
+      offsetY: 8,
+    },
+  ];
+
+  /** Opens upward, centred: the sheet hangs off the whole bar. */
   protected readonly positions = [
     {
       originX: 'center' as const,
