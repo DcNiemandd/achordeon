@@ -11,6 +11,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { DialogStack, Icon, Tooltip } from '../../primitives';
 import { KeyboardLayout, ariaKeyShortcuts, withKeyHint } from '../keyboard';
 import { NAV_ITEMS, NAV_SETTINGS, type NavItem } from './nav-items';
+import { ListSortMemory } from './list-sort-memory';
 
 /**
  * The full-height icon rail: the four nav modules, with Settings pinned to the
@@ -50,6 +51,7 @@ import { NAV_ITEMS, NAV_SETTINGS, type NavItem } from './nav-items';
             <a
               class="item"
               [routerLink]="item.route"
+              [queryParams]="item.queryParams"
               routerLinkActive="is-active"
               [attr.data-testid]="'rail-' + item.id"
               [attr.aria-label]="item.label"
@@ -149,6 +151,7 @@ export class Rail {
 
   /** Protected, not private: the template calls it — see the nav's comment. */
   protected readonly dialogs = inject(DialogStack);
+  private readonly sortMemory = inject(ListSortMemory);
 
   /**
    * The nav items, each carrying the chord that reaches it — `g` then the
@@ -167,6 +170,8 @@ export class Rail {
       ...item,
       tooltip: withKeyHint(item.label, key, labels),
       keyHint: ariaKeyShortcuts(key, labels),
+      // The sort of the list it opens (`ListSortMemory.navParams`).
+      queryParams: this.sortMemory.navParams(item.route),
     };
   };
 

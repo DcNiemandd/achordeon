@@ -1,4 +1,5 @@
 import { Route } from '@angular/router';
+import { restoreListSort } from './shared/layout';
 
 /**
  * Lazy feature routes, one per nav module (PRD-INFRASTRUCTURE.md §10).
@@ -27,6 +28,8 @@ export const appRoutes: Route[] = [
   { path: '', pathMatch: 'full', redirectTo: 'songs' },
   {
     path: 'songs',
+    // The list's last sort, when the URL brings none (`ListSortMemory`).
+    canActivate: [restoreListSort('songs')],
     loadComponent: () => import('./songs/songs.page').then((m) => m.SongsPage),
   },
   {
@@ -41,6 +44,7 @@ export const appRoutes: Route[] = [
   },
   {
     path: 'songbooks/:id',
+    canActivate: [restoreListSort('songbookLibrary')],
     loadComponent: () =>
       import('./songbooks/songbook-detail.page').then(
         (m) => m.SongbookDetailPage,

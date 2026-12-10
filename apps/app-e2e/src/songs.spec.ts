@@ -389,6 +389,36 @@ test.describe('song explorer', () => {
     await expect(rows.first()).toContainText('Zeta');
   });
 
+  test('the list opens on the sort it was last given', async ({ page }) => {
+    await page.getByTestId('explorer-sort').selectOption('created');
+    await page.getByTestId('explorer-sort-dir').click();
+    await page.getByTestId('explorer-favorites-first').click();
+    await expect(page).toHaveURL(/[?&]fav=1/);
+
+    // A bare /songs, as the nav or a fresh tab opens it.
+    await page.goto('songs');
+    await expect(page).toHaveURL(/[?&]sort=created/);
+    await expect(page).toHaveURL(/[?&]dir=asc/);
+    await expect(page).toHaveURL(/[?&]fav=1/);
+
+    // Turned off stays off, rather than the memory putting it straight back.
+    await page.getByTestId('explorer-favorites-first').click();
+    await expect(page).not.toHaveURL(/[?&]fav=/);
+    await page.goto('songs');
+    await expect(page).toHaveURL(/[?&]sort=created/);
+    await expect(page).not.toHaveURL(/[?&]fav=/);
+
+    // Songs in the nav, pressed while already on the list, keeps the sort.
+    await page.getByTestId('rail-songs').click();
+    await expect(page).toHaveURL(/[?&]sort=created/);
+
+    // A sort that arrives in a link is shown, but not remembered.
+    await page.goto('songs?sort=name');
+    await expect(page.getByTestId('explorer-sort')).toHaveValue('name');
+    await page.goto('songs');
+    await expect(page).toHaveURL(/[?&]sort=created/);
+  });
+
   // The bulk actions are always mounted and always in the same place — that is
   // the point of them being on the action row rather than in a bar that appears.
   // What a selection changes is whether they are enabled, not whether they exist.

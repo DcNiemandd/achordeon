@@ -25,7 +25,7 @@ import {
   type SongbookPrint,
   type Uuid,
 } from '@achordeon/shared/domain';
-import { ReturnUrl, UiStore } from '../shared/layout';
+import { ListSortMemory, ReturnUrl, UiStore } from '../shared/layout';
 import { SongbookViewMemory } from './songbook-view-memory';
 import {
   RowSelection,
@@ -85,6 +85,7 @@ export class SongbookDetailPresenter {
   private readonly viewMemory = inject(SongbookViewMemory);
   private readonly print = inject(PrintOptionsStore);
   private readonly router = inject(Router);
+  private readonly sortMemory = inject(ListSortMemory);
 
   /** What the download dialog opens on: the device's last-used paper (#3)
    * composed with this book's own print structure, so its title page / summary /
@@ -248,12 +249,17 @@ export class SongbookDetailPresenter {
     this.navigate({ q: query || null });
   }
 
+  /** Remembered for every book's library pane (see `ListSortMemory`). */
   setSort(change: SortChange): void {
-    this.navigate({ sort: change.key, dir: change.dir ?? null });
+    const params = { sort: change.key, dir: change.dir ?? null };
+    this.sortMemory.save('songbookLibrary', params);
+    this.navigate(params);
   }
 
   setFavoritesFirst(isFirst: boolean): void {
-    this.navigate({ fav: isFirst ? '1' : null });
+    const params = { fav: isFirst ? '1' : null };
+    this.sortMemory.save('songbookLibrary', params);
+    this.navigate(params);
   }
 
   /** The row body: pick exactly this song, and make it the current one — so a

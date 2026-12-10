@@ -12,6 +12,7 @@ import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
 import { Button } from '../../primitives';
 import { LeaderHint, ShortcutsDialog, registerShortcuts } from '../keyboard';
 import { ALL_NAV_ITEMS } from './nav-items';
+import { ListSortMemory } from './list-sort-memory';
 import { Fullscreen } from './fullscreen';
 import { BackNavigation } from './back-navigation';
 import { DocumentTitle } from './document-title';
@@ -222,6 +223,7 @@ export class Shell {
    */
   private readonly documentTitle = inject(DocumentTitle);
   private readonly router = inject(Router);
+  private readonly sortMemory = inject(ListSortMemory);
   private readonly route = inject(ActivatedRoute);
 
   protected readonly isChrome = this.fullscreen.isChromeVisible;
@@ -275,7 +277,11 @@ export class Shell {
           id: `nav.${item.id}`,
           label: item.label,
           keys: [`KeyG ${item.key}`],
-          run: () => void this.router.navigateByUrl(item.route),
+          // With the sort of the list it opens, as the rail's links carry it.
+          run: () =>
+            void this.router.navigate([item.route], {
+              queryParams: this.sortMemory.navParams(item.route),
+            }),
         })),
         {
           id: 'shell.shortcuts',
