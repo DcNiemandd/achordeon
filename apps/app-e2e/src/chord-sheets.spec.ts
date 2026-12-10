@@ -243,6 +243,15 @@ test.describe('the editor converts on a click', () => {
     await page.getByTestId('remove-chords').click();
     await expect.poll(() => text(page)).toBe('[C]jedna [G]dva\ntři čtyři');
   });
+
+  // On a Czech or German layout the right Alt key is AltGr, which the browser
+  // reports as Ctrl+Alt. Where it types nothing, it is still Alt.
+  test('the right Alt key runs a shortcut too', async ({ page }) => {
+    await freshEditor(page);
+    await typeLines(page, 'Píseň');
+    await page.keyboard.press('Control+Alt+KeyT');
+    await expect.poll(() => text(page)).toBe('* Píseň');
+  });
 });
 
 test.describe('a chord sheet file', () => {

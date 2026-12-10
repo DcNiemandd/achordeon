@@ -71,6 +71,48 @@ describe('matchesPress', () => {
     ).toBe(false);
   });
 
+  describe('right Alt (AltGr)', () => {
+    const altGr = (key: string, code: string) =>
+      press({ key, code, altKey: true, ctrlKey: true });
+
+    it('fires where AltGr types nothing — the key is still its own letter', () => {
+      const [chord] = parseShortcut('Alt+KeyT');
+      expect(matchesPress(chord, altGr('t', 'KeyT'))).toBe(true);
+      expect(matchesPress(chord, altGr('T', 'KeyT'))).toBe(true);
+    });
+
+    it('leaves a character AltGr types to the text — `]` on Czech AltGr+G', () => {
+      const [chord] = parseShortcut('Alt+KeyG');
+      expect(matchesPress(chord, altGr(']', 'KeyG'))).toBe(false);
+    });
+
+    it('fires on a named key, which types no character', () => {
+      const [chord] = parseShortcut('Alt+Enter');
+      expect(matchesPress(chord, altGr('Enter', 'Enter'))).toBe(true);
+    });
+
+    it('stays off a punctuation key, whose own character no layout agrees on', () => {
+      const [chord] = parseShortcut('Alt+Comma');
+      expect(matchesPress(chord, altGr(',', 'Comma'))).toBe(false);
+    });
+
+    it('reads AltGr from the modifier state where it is not ctrl+alt (Linux)', () => {
+      const [chord] = parseShortcut('Alt+KeyT');
+      const event = press({
+        key: 't',
+        code: 'KeyT',
+        getModifierState: (k: string) => k === 'AltGraph',
+      });
+      expect(matchesPress(chord, event)).toBe(true);
+    });
+
+    it('is not a Ctrl+Alt shortcut, and not a bare one', () => {
+      expect(matchesPress(parseShortcut('KeyT')[0], altGr('t', 'KeyT'))).toBe(
+        false,
+      );
+    });
+  });
+
   it('ignores shift for a character, which already carries its own', () => {
     const [chord] = parseShortcut('?');
     expect(matchesPress(chord, press({ key: '?', shiftKey: true }))).toBe(true);
