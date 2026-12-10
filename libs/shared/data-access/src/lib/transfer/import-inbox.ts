@@ -53,6 +53,12 @@ export interface InboxItem {
   readonly missingFonts: readonly string[];
 }
 
+/** One thing waiting to be previewed, and how it came. */
+interface Arrival {
+  readonly blob: Blob;
+  readonly isFromLink: boolean;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ImportInbox {
   private readonly importer = inject(ImportService);
@@ -64,8 +70,10 @@ export class ImportInbox {
    * correct order**: `planImport` computes conflicts against the library as it
    * stands, so a second file must be planned after the first is applied or it
    * cannot see what the first one added. */
-  private readonly queue = signal<readonly Blob[]>([]);
+  private readonly queue = signal<readonly Arrival[]>([]);
   private readonly _item = signal<InboxItem | null>(null);
+  /** The item on screen came by link — what makes its new songs born now. */
+  private isItemFromLink = false;
   private readonly _failure = signal<InboxFailure | null>(null);
   private readonly _isBusy = signal(false);
 
@@ -105,8 +113,12 @@ export class ImportInbox {
    * reads text, so a downloaded song image imports with no extra code here.
    */
   async offer(files: readonly Blob[]): Promise<void> {
-    if (files.length === 0) return;
-    this.queue.update((pending) => [...pending, ...files]);
+    await this.enqueue(files.map((blob) => ({ blob, isFromLink: false })));
+  }
+
+  private async enqueue(arrivals: readonly Arrival[]): Promise<void> {
+    if (arrivals.length === 0) return;
+    this.queue.update((pending) => [...pending, ...arrivals]);
     if (!this.isOpen() && !this._isBusy()) await this.advance();
   }
 
@@ -135,7 +147,7 @@ export class ImportInbox {
     }
     if (payload === null) return false;
     this.consumed.add(fragment);
-    await this.offer([payload]);
+    await this.enqueue([{ blob: payload, isFromLink: true }]);
     return true;
   }
 
@@ -146,7 +158,12 @@ export class ImportInbox {
     if (!current) return;
     this._isBusy.set(true);
     try {
-      await this.importer.apply(current.plan, choices);
+      // A song opened from someone's link is new to this library: created now,
+      // not on the day the sender wrote it. A file keeps the dates it carries.
+      await this.importer.apply(current.plan, {
+        ...choices,
+        isBornOnArrival: this.isItemFromLink,
+      });
       // Both stores hold a window of a query the import just changed, several
       // times over, at ids the window never held. A book imported here would
       // otherwise stay invisible in the Songbooks module until a reload.
@@ -185,9 +202,10 @@ export class ImportInbox {
     if (next === undefined) return;
     this.queue.set(rest);
 
+    this.isItemFromLink = next.isFromLink;
     this._isBusy.set(true);
     try {
-      const source = await this.importer.read(next);
+      const source = await this.importer.read(next.blob);
       const plan = await this.importer.plan(source.snapshot);
       this._item.set({
         plan,
