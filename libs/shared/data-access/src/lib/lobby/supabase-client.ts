@@ -9,7 +9,7 @@
 // and dent the 1 MB budget for a feature most sessions never touch.
 
 import { InjectionToken, Injectable, inject } from '@angular/core';
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Session, SupabaseClient } from '@supabase/supabase-js';
 
 /** URL + publishable anon key. Both are public by design (RLS is the guard). */
 export interface SupabaseConfig {
@@ -73,6 +73,46 @@ export class SupabaseService {
     })();
     return this.clientPromise;
   }
+
+  /**
+   * The session supabase-js last saved, read straight from storage — no SDK, no
+   * network. It is how the app knows who was signed in before the client has
+   * loaded, and while offline, when the SDK cannot refresh an expired token and
+   * reports no session at all. `null` when unconfigured, nothing is saved, or
+   * what is saved is not a session.
+   */
+  storedSession(): Session | null {
+    const config = this.config;
+    if (config === null) return null;
+    let key: string;
+    try {
+      // supabase-js's own default key: `sb-<first label of the host>-auth-token`.
+      key = `sb-${new URL(config.url).hostname.split('.')[0]}-auth-token`;
+    } catch {
+      return null;
+    }
+    const raw = PROVIDER_TOKENS_STRIPPED.getItem(key);
+    if (raw === null) return null;
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      return isSession(parsed) ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+}
+
+function isSession(value: unknown): value is Session {
+  if (value === null || typeof value !== 'object') return false;
+  const s = value as Record<string, unknown>;
+  const user = s['user'] as Record<string, unknown> | null | undefined;
+  return (
+    typeof s['access_token'] === 'string' &&
+    typeof s['refresh_token'] === 'string' &&
+    typeof user === 'object' &&
+    user !== null &&
+    typeof user['id'] === 'string'
+  );
 }
 
 /** The Google credentials that must never outlive the tab (§7). */

@@ -78,19 +78,41 @@ export class AuthService {
     if (this.started) return;
     this.started = true;
 
+    if (!this.supabase.isConfigured) {
+      this._status.set('unavailable');
+      return;
+    }
+
+    // Offline must never look like signed out: the library of an account is shown
+    // only to that account, so losing the user offline is losing the songs. Take
+    // the last saved session at once, with no network — before the SDK loads, and
+    // before it spends its retries on a refresh that cannot reach the server.
+    const stored = this.supabase.storedSession();
+    if (stored !== null) this.assume(stored);
+
     const client = await this.supabase.client();
     if (client === null) {
       this._status.set('unavailable');
       return;
     }
 
-    const { data } = await client.auth.getSession();
-    await this.adopt(data.session);
+    // Offline with an expired access token, supabase-js answers "no session" — but
+    // it keeps the session in storage and refreshes it once the network is back
+    // (TOKEN_REFRESHED). Only an answer from the server signs the user out.
+    const { data, error } = await client.auth.getSession();
+    if (
+      !(data.session === null && stored !== null && isNetworkFailure(error))
+    ) {
+      await this.adopt(data.session);
+    }
 
     // The one subscription in the app — an auth SDK event, not app state, so it
     // does not break the no-RxJS rule the stores keep (it never becomes an
     // Observable the UI binds to; it only pushes into signals).
-    client.auth.onAuthStateChange((_event, session) => {
+    client.auth.onAuthStateChange((event, session) => {
+      // An empty INITIAL_SESSION repeats what `getSession` already said — offline,
+      // the same "no session" just set aside. Only SIGNED_OUT ends a session.
+      if (session === null && event !== 'SIGNED_OUT') return;
       void this.adopt(session);
     });
   }
@@ -215,9 +237,22 @@ export class AuthService {
 
   // --- internals ------------------------------------------------------------
 
+  /** Take on a saved session as it is, with no network: the user and their last
+   * known tier, nothing asked of the server. */
+  private assume(session: Session): void {
+    this._session.set(session);
+    this._status.set('signed-in');
+    this._plan.set(readKnownPlan(session.user.id));
+  }
+
   /** Take on a session (or its loss), refresh the mirrored tier, and clear any
    * soft-delete flag left by a prior `deleteAccount` (re-login is the undelete). */
   private async adopt(session: Session | null): Promise<void> {
+    if (session !== null && session.user.id !== this.user()?.id) {
+      // A different account: start from its own last known tier, not the
+      // previous account's, until the read below answers.
+      this._plan.set(readKnownPlan(session.user.id));
+    }
     this._session.set(session);
     this._status.set(session ? 'signed-in' : 'signed-out');
     if (session !== null) await this.refreshIdentities(session);
@@ -271,8 +306,9 @@ export class AuthService {
       .not('deleted_at', 'is', null);
   }
 
-  /** Mirror `profiles.plan` into the local signal. Defaults to `free` on any
-   * failure — a tier read must never be the thing that breaks the app. */
+  /** Mirror `profiles.plan` into the local signal, and remember it for this
+   * account. A failed read (offline, say) keeps the last known tier — a tier read
+   * must never be the thing that breaks the app, nor quietly demotes it. */
   private async refreshPlan(): Promise<void> {
     const user = this.user();
     if (user === null) {
@@ -281,12 +317,17 @@ export class AuthService {
     }
     const client = await this.supabase.client();
     if (client === null) return;
-    const { data } = await client
+    const { data, error } = await client
       .from('profiles')
       .select('plan')
       .eq('id', user.id)
       .maybeSingle();
-    this._plan.set(data?.plan === 'pro' ? 'pro' : 'free');
+    if (error) return;
+    // The account may have changed while the read was in flight.
+    if (this.user()?.id !== user.id) return;
+    const plan: Plan = data?.plan === 'pro' ? 'pro' : 'free';
+    this._plan.set(plan);
+    writeKnownPlan(user.id, plan);
   }
 
   private async required() {
@@ -307,6 +348,37 @@ export class AuthService {
     return typeof location === 'undefined'
       ? undefined
       : location.origin + location.pathname;
+  }
+}
+
+/** The request never reached the server — offline, or the network failed.
+ * supabase-js names it so; the SDK itself is not imported here (lazy, ADR-0008). */
+function isNetworkFailure(error: unknown): boolean {
+  return (
+    error instanceof Object &&
+    (error as { name?: unknown }).name === 'AuthRetryableFetchError'
+  );
+}
+
+/** The last tier the server told this device for one account (device-local). */
+const KNOWN_PLAN_KEY = 'achordeon.plan';
+
+function readKnownPlan(uid: string): Plan {
+  try {
+    const raw = localStorage.getItem(KNOWN_PLAN_KEY);
+    if (raw === null) return 'free';
+    const known = JSON.parse(raw) as { uid?: unknown; plan?: unknown };
+    return known.uid === uid && known.plan === 'pro' ? 'pro' : 'free';
+  } catch {
+    return 'free';
+  }
+}
+
+function writeKnownPlan(uid: string, plan: Plan): void {
+  try {
+    localStorage.setItem(KNOWN_PLAN_KEY, JSON.stringify({ uid, plan }));
+  } catch {
+    // Private mode or quota: the tier is simply read again next time.
   }
 }
 
