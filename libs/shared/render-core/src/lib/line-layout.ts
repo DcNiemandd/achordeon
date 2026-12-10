@@ -114,7 +114,7 @@ export interface LineLayout {
   height: number;
   /** The row's own baseline, below any reserved chord row — what an inline block label rides (§4.8). */
   baseline: number;
-  /** True when a chord row was reserved — kept even when `hideChords` blanks it (§4.6). */
+  /** True when a chord row was reserved — never under `hideChords`, which gives the row back (§4.6). */
   hasChordRow: boolean;
   /** Rightmost x reached by any item — feeds column width (§4.2). */
   width: number;
@@ -150,9 +150,11 @@ export function groupByIndex(
  *
  * Vertical rhythm (§4.7): a chord row is reserved ONLY above a line that carries
  * ≥1 floating anchor; the chord row abuts the lyric slot (gap tunable).
- * `hideChords` omits chord glyphs but keeps both the row and every flow chord's
- * advance — so lyric baselines and x are identical with or without chords, and
- * nothing reflows (§4.6).
+ *
+ * `hideChords` takes away only the chords floating above a lyric, and their row
+ * with them, so the lyric lines close up (§4.6). Chords in the flow stay: an
+ * inline `[[…]]` chord is part of the text, and a row of chords is a line of
+ * the song, not a note above one.
  */
 export function layoutLine(
   line: Line,
@@ -168,7 +170,8 @@ export function layoutLine(
   const flowChords = allFlow
     ? line.chords
     : line.chords.filter((c) => c.inline);
-  const aboveChords = allFlow ? [] : line.chords.filter((c) => !c.inline);
+  const aboveChords =
+    allFlow || ctx.hideChords ? [] : line.chords.filter((c) => !c.inline);
 
   const hasChordRow = aboveChords.length > 0;
   const chordRowH = hasChordRow ? metrics.chord.height : 0;
@@ -229,16 +232,14 @@ export function layoutLine(
   const emitFlowUpTo = (at: number): void => {
     while (pending < flowGroups.length && flowGroups[pending].at <= at) {
       const group = flowGroups[pending++];
-      if (!ctx.hideChords) {
-        const item: TextItem = {
-          text: group.text,
-          x: cursor,
-          y: lyricBaseline,
-          role: 'chord',
-        };
-        if (flowScale !== 1) item.sizeScale = flowScale;
-        items.push(item);
-      }
+      const item: TextItem = {
+        text: group.text,
+        x: cursor,
+        y: lyricBaseline,
+        role: 'chord',
+      };
+      if (flowScale !== 1) item.sizeScale = flowScale;
+      items.push(item);
       cursor += ctx.measure.measure(group.text, chordFont).width * flowScale;
     }
   };
@@ -290,17 +291,23 @@ export function layoutLine(
     return cursor; // at === text.length (or beyond) → past the last glyph
   };
 
-  for (const group of groupByIndex(aboveChords, tuning.sameIndexJoiner)) {
+  // Each floating chord reserves the row from its left edge to its right edge
+  // plus 1ch (a chord-font "0"). A later chord that would land inside that is
+  // queued just after it instead, and can push the next one on in turn. Only
+  // chords move: the lyric keeps its spacing.
+  const chordGapCh = ctx.measure.measure('0', chordFont).width;
+  let reservedTo = -Infinity;
+  const aboveGroups = groupByIndex(aboveChords, tuning.sameIndexJoiner).sort(
+    (a, b) => a.at - b.at,
+  );
+  for (const group of aboveGroups) {
     // Left-edge-at-anchor: the chord's left edge sits at the left edge of the
     // anchored character; `at === text.length` floats it past the last glyph.
-    const x = xAt(group.at);
-    width = Math.max(
-      width,
-      x + ctx.measure.measure(group.text, chordFont).width,
-    );
-    if (!ctx.hideChords) {
-      items.push({ text: group.text, x, y: chordBaseline, role: 'chord' });
-    }
+    const x = Math.max(xAt(group.at), reservedTo);
+    const right = x + ctx.measure.measure(group.text, chordFont).width;
+    reservedTo = right + chordGapCh;
+    width = Math.max(width, right);
+    items.push({ text: group.text, x, y: chordBaseline, role: 'chord' });
   }
 
   return { items, height, baseline: lyricBaseline, hasChordRow, width };

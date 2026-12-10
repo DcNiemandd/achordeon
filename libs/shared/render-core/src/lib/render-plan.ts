@@ -147,9 +147,12 @@ export interface RenderPlan {
   paper?: string;
 }
 
-/** Viewer options — NOT settings (§5). Re-run `layout` to toggle; reflow-safe. */
+/** Viewer options — NOT settings (§5). Re-run `layout` to toggle. */
 export interface RenderOpts {
-  /** Blank chord glyphs but keep their reserved rows (Audience, §4.6). */
+  /**
+   * Drop the chords above the lyrics and their rows, so the lines close up
+   * (Audience, §4.6). Inline chords and rows of chords stay.
+   */
   hideChords?: boolean;
   /**
    * A content-placement OVERRIDE for pages that are not songs. Default absent —

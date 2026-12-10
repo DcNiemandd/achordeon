@@ -166,7 +166,7 @@ Viewers who join a performer's session via a lobby PIN / QR code and follow alon
 
 - **Lobby** — a session a performer opens that Audience members join, identified by a ~5-character PIN. Audience needs an internet connection (no account). The QR code encodes a URL to the Audience module carrying the PIN.
 - **Join** — anyone can join an Audience (no tier required).
-- **Hide chords (Audience)** — a viewer-local toggle that hides chord glyphs but keeps their reserved space, so layout does not reflow. The performer always shares chords; this is a client-side preference, not a different render.
+- **Hide chords (Audience)** — a viewer-local toggle that hides the chords above the lyrics and gives their rows back, so the lyric lines close up. Inline chords and lines of nothing but chords stay. The performer always shares chords; this is a client-side preference, not a different render.
 - **Host / create** — opening a Lobby. Premium-only in the long run; extended to Free users during the testing phase, and will become Premium-only after testing or once the userbase grows.
 
 Mental model: one performer picks the Songs; everyone around (the Audience, each on their own device) sees the currently selected Song. Audience receives the full render exactly as the performer sees it, plus the read-only setlist (Summary). Only the selected Song syncs; Audience can view the Summary but cannot open a different Song. A Lobby is one-time and ends when the performer ends it.
