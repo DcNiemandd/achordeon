@@ -160,6 +160,20 @@ describe('SyncService — following the account', () => {
     expect(t.sync.hasUnsynced()).toBe(true);
   });
 
+  // A cycle that failed offline waited for the next edit or window switch, so
+  // a device left open on a stand never caught up when the network returned.
+  it('syncs when the connection comes back', async () => {
+    const t = await setup({ uid: 'uid', isPro: true });
+    await t.sync.init();
+    await settle();
+    const before = t.pulls();
+
+    window.dispatchEvent(new Event('online'));
+    await settle();
+
+    expect(t.pulls()).toBe(before + 1);
+  });
+
   // The flag kept warning about a library nobody could sync any more.
   it('stops warning about unsynced rows after signing out', async () => {
     const t = await setup({ uid: 'uid', isPro: true });

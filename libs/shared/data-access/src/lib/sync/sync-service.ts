@@ -208,6 +208,9 @@ export class SyncService {
       window.addEventListener('focus', () => void this.syncNow());
       // Leaving is the last chance to get local work to the cloud.
       window.addEventListener('blur', () => void this.flush());
+      // Back online: a cycle that failed offline would otherwise wait for the
+      // next edit or window switch.
+      window.addEventListener('online', () => void this.syncNow());
     }
 
     await this.syncNow();
