@@ -290,8 +290,10 @@ export class SettingsPresenter {
     }
   }
 
-  logOut(): Promise<void> {
-    return this.auth.signOut();
+  async logOut(): Promise<void> {
+    // The last few seconds of edits go up first, while they still can.
+    await this.sync.beforeSignOut();
+    await this.auth.signOut();
   }
 
   /**

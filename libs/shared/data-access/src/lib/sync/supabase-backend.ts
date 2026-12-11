@@ -185,7 +185,9 @@ export class SupabaseSyncBackend implements SyncBackend {
   async push(snapshot: SnapshotEnvelope): Promise<void> {
     const client = await this.supabase.client();
     const uid = this.auth.user()?.id;
-    if (client === null || !uid) return;
+    // Thrown, not returned: the caller marks what it sent as synced when this
+    // resolves, and nothing was sent.
+    if (client === null || !uid) throw new Error('Not signed in to sync.');
 
     const { user, songs, songbooks } = snapshot.data;
 

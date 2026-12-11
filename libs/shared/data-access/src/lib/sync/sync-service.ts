@@ -8,7 +8,14 @@
 // autosave to IndexedDB is never gated on any of this — cloud sync is strictly
 // additive, so an unconfigured or signed-out app behaves exactly as before.
 
-import { Injectable, computed, inject, signal } from '@angular/core';
+import {
+  Injectable,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import type { Table } from 'dexie';
 import {
   migrate,
@@ -44,7 +51,18 @@ const META_PULL_CURSOR = 'pulledAt:supabase';
  * A save, a reorder and an app-blur landing together fire one sync, not three. */
 const PUSH_DEBOUNCE_MS = 3000;
 
+/** How long sign-out waits for the last push before going ahead anyway. */
+const SIGN_OUT_FLUSH_MS = 3000;
+
 export type SyncStatus = 'idle' | 'syncing' | 'error';
+
+/** The signed-in account changed while a cycle ran; the cycle stopped. */
+export class AccountChangedError extends Error {
+  constructor() {
+    super('The signed-in account changed during sync.');
+    this.name = 'AccountChangedError';
+  }
+}
 
 /** The ids of the rows a pull just wrote. */
 export interface PulledRows {
@@ -69,14 +87,19 @@ export class SyncService {
 
   private readonly _status = signal<SyncStatus>('idle');
   private readonly _lastError = signal<unknown>(null);
-  private readonly _autoSync = signal(false);
+  /** The switch as the user left it, or null when they never touched it. */
+  private readonly _storedToggle = signal<boolean | null>(null);
   private readonly _hasUnsynced = signal(false);
 
   readonly status = this._status.asReadonly();
   readonly lastError = this._lastError.asReadonly();
   /** The user's toggle. Being `pro` enables it; it can be switched off without
    * signing out (ADR-0004). */
-  readonly autoSync = this._autoSync.asReadonly();
+  //
+  // Untouched, it follows the plan, and keeps following it: the plan is often
+  // not known at boot (a guest signs in later, or the plan request answers
+  // late), and a value read once then left sync off for the whole session.
+  readonly autoSync = computed(() => this._storedToggle() ?? this.auth.isPro());
   /** Local changes that have not reached the cloud for a sync-on user — the
    * warn-before-leaving signal (there is no live channel to catch up the other
    * device). */
@@ -90,7 +113,7 @@ export class SyncService {
     () =>
       this.auth.isSignedIn() &&
       this.auth.isPro() &&
-      this._autoSync() &&
+      this.autoSync() &&
       this.ownership.isVisible(),
   );
 
@@ -100,6 +123,25 @@ export class SyncService {
   /** Someone asked for a sync while `cycle` ran: run one more. */
   private isRerunAsked = false;
   private readonly pullListeners = new Set<(rows: PulledRows) => void>();
+  /** `isActive` as last acted on; null until `init` has run. */
+  private wasActive: boolean | null = null;
+
+  constructor() {
+    // Sync becoming possible or impossible mid-session is a boundary too:
+    // signing in (no reload with a password), the plan arriving, a claim, or
+    // signing out. On the way in, sync at once rather than at the next focus or
+    // write. On the way out, recount, so the leave-page warning stops
+    // describing a library nobody here can sync any more.
+    effect(() => {
+      const active = this.isActive();
+      untracked(() => {
+        if (this.wasActive === null || active === this.wasActive) return;
+        this.wasActive = active;
+        if (active) void this.syncNow();
+        else void this.recomputeUnsynced().catch(() => undefined);
+      });
+    });
+  }
 
   /**
    * Hear about the rows a pull wrote. A screen holding its own copy of a record
@@ -125,7 +167,8 @@ export class SyncService {
     const stored = await this.db.meta.get(META_AUTO_SYNC);
     // Default follows the tier: a fresh paid user gets automatic sync without
     // having to find the switch; free stays off (nothing to sync to).
-    this._autoSync.set(stored ? stored.value === 'on' : this.auth.isPro());
+    this._storedToggle.set(stored ? stored.value === 'on' : null);
+    this.wasActive = this.isActive();
 
     await this.recomputeUnsynced();
 
@@ -161,7 +204,7 @@ export class SyncService {
   /** A meaningful boundary reached (editor save/close, reorder commit) — schedule
    * a coalesced push. Cheap to call often; it debounces. */
   pushSoon(): void {
-    void this.recomputeUnsynced();
+    void this.recomputeUnsynced().catch(() => undefined);
     if (this.pushTimer !== null) clearTimeout(this.pushTimer);
     this.pushTimer = setTimeout(() => void this.syncNow(), PUSH_DEBOUNCE_MS);
   }
@@ -173,6 +216,27 @@ export class SyncService {
       this.pushTimer = null;
     }
     await this.syncNow();
+  }
+
+  /**
+   * Get pending work up before the account goes away: called by sign-out.
+   *
+   * Without it, an edit inside the push debounce stayed here, because the timer
+   * fired after sign-out, found sync inactive and did nothing. Bounded, because
+   * signing out must not wait on a network that does not answer: the work is
+   * still safe locally either way, and goes up the next time this account
+   * signs in here.
+   */
+  async beforeSignOut(): Promise<void> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const giveUp = new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, SIGN_OUT_FLUSH_MS);
+    });
+    try {
+      await Promise.race([this.flush(), giveUp]);
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   /**
@@ -209,6 +273,15 @@ export class SyncService {
     try {
       const runStart = Date.now();
       const watermark = await this.readWatermark();
+      // The account this cycle works for. A sign-out or a switch while it waits
+      // on the network ends it before anything is pushed or marked synced:
+      // pushing would put this library on the other account (RLS fills `owner`
+      // from whoever is signed in), and marking would call rows synced that
+      // never went up.
+      const uid = this.auth.user()?.id;
+      const sameAccount = () => {
+        if (this.auth.user()?.id !== uid) throw new AccountChangedError();
+      };
 
       const pulled = await this.supabaseBackend.pull(await this.readCursor());
       const remote = this.ingest(pulled);
@@ -222,6 +295,7 @@ export class SyncService {
       // row the remote just beat is the remote's copy, which it already has.
       // Pushing the pre-pull read sent the stale local version over the newer
       // one in the cloud, and brought back songs another device had deleted.
+      sameAccount();
       const local = await snapshotFromDb(this.db);
       const changed = withoutRemote(
         changedSince(local.data, watermark),
@@ -231,6 +305,7 @@ export class SyncService {
         await this.supabaseBackend.push({ ...local, data: changed });
       }
 
+      sameAccount();
       await this.writeWatermark(runStart);
       if (typeof pulled?.cursor === 'number') {
         await this.writeCursor(pulled.cursor);
@@ -361,7 +436,7 @@ export class SyncService {
   // --- Toggle ---------------------------------------------------------------
 
   async setAutoSync(on: boolean): Promise<void> {
-    this._autoSync.set(on);
+    this._storedToggle.set(on);
     await this.db.meta.put({ key: META_AUTO_SYNC, value: on ? 'on' : 'off' });
     if (on) {
       // Turning sync ON means "get my whole library up there now", not "sync
