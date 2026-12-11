@@ -590,9 +590,14 @@ export class SongbooksPresenter {
   );
 
   /** Open the settings dialog on a real book, or on **All songs** — which has no
-   * record but does have a print structure to configure (device-local). */
+   * record but does have a print structure to configure (device-local).
+   *
+   * It selects the book too, so the preview pane shows the one being set up: a
+   * column count or a title page is changed to be seen, and the preview of some
+   * other book is no help with that. */
   openSettings(id: string): void {
     if (id === ALL_SONGS_ID || this.find(id)) {
+      this._currentId.set(id);
       this._settingsId.set(id);
     }
   }

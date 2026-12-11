@@ -70,6 +70,35 @@ async function createSongbook(page: Page, name: string): Promise<void> {
  * Reach a songbook row's secondary actions: perform, download, settings, delete.
  * Edit, rename and duplicate stay direct on the row.
  */
+/** The author of every songbook as IndexedDB holds it — what has really been
+ * saved, as opposed to what a field is showing. */
+function storedAuthors(page: Page): Promise<string[]> {
+  return page.evaluate(
+    () =>
+      new Promise<string[]>((resolve) => {
+        const open = indexedDB.open('achordeon');
+        open.onerror = () => resolve([]);
+        open.onsuccess = () => {
+          const db = open.result;
+          const all = db
+            .transaction('songbooks', 'readonly')
+            .objectStore('songbooks')
+            .getAll();
+          all.onsuccess = () => {
+            resolve(
+              (all.result as { author?: string }[]).map((b) => b.author ?? ''),
+            );
+            db.close();
+          };
+          all.onerror = () => {
+            resolve([]);
+            db.close();
+          };
+        };
+      }),
+  );
+}
+
 async function openBookMenu(page: Page, id: string | null): Promise<void> {
   const row = page.locator(
     `[data-testid="songbook-row"][data-song-id="${id}"]`,
@@ -565,6 +594,9 @@ test.describe('songbooks', () => {
     await page.getByTestId('songbook-title').fill('Campfire Classics');
     await page.getByTestId('songbook-author').fill('The Band');
     await page.getByTestId('songbook-author').blur();
+    // The blur starts the save; leaving before it lands loses the author (a
+    // slow WebKit run did). Wait until the stored book carries it.
+    await expect.poll(() => storedAuthors(page)).toContain('The Band');
 
     await page.goto('songbooks');
     const row = page
@@ -922,5 +954,32 @@ test.describe('drag & drop', () => {
     await openBookMenu(page, 'all-songs');
     await page.getByTestId('settings-all-songs').click();
     await expect(page.getByTestId('pdf-summary')).toBeChecked();
+  });
+
+  // The preview pane shows the selected book, and a settings change is only
+  // worth making where you can see what it does.
+  test('opening a book’s settings selects it, so the preview shows it', async ({
+    page,
+  }) => {
+    await createSongbook(page, 'Campfire');
+    await page.goto('songbooks');
+    const row = (id: string | null) =>
+      page.locator(`[data-testid="songbook-row"][data-song-id="${id}"]`);
+    const campfire = page.locator('[data-testid="songbook-row"]', {
+      hasText: 'Campfire',
+    });
+    const id = await campfire.getAttribute('data-song-id');
+
+    await openBookMenu(page, id);
+    await page.getByTestId(`settings-${id}`).click();
+    await expect(page.getByTestId('songbook-settings-dialog')).toBeVisible();
+    await expect(row(id)).toHaveClass(/is-current/);
+    await page.getByTestId('dialog-close').click();
+
+    // All songs too: it has a preview like any book.
+    await openBookMenu(page, 'all-songs');
+    await page.getByTestId('settings-all-songs').click();
+    await expect(row('all-songs')).toHaveClass(/is-current/);
+    await expect(row(id)).not.toHaveClass(/is-current/);
   });
 });
