@@ -156,6 +156,9 @@ export class SongEditorPresenter {
   /** Set by every edit, cleared by a write. Cheaper and more honest than
    * diffing the song against itself on a timer. */
   private isDirty = false;
+  /** The fields edited here since the last save: a rebase onto a pulled
+   * version keeps these and takes the rest from the stored row. */
+  private readonly touched = new Set<'name' | 'settings'>();
 
   /**
    * Flush on the way out of the *page*, not just out of the route.
@@ -211,6 +214,10 @@ export class SongEditorPresenter {
   };
 
   constructor() {
+    const stopPulled = this.sync.onPulled((rows) => {
+      const id = this._song()?.id;
+      if (id && rows.songs.includes(id)) void this.rebase(id);
+    });
     this.document.addEventListener('visibilitychange', this.flushOnHide);
     this.document.defaultView?.addEventListener(
       'pagehide',
@@ -222,6 +229,7 @@ export class SongEditorPresenter {
     );
 
     inject(DestroyRef).onDestroy(() => {
+      stopPulled();
       this.reparser.cancel();
       this.document.removeEventListener('visibilitychange', this.flushOnHide);
       this.document.defaultView?.removeEventListener(
@@ -319,6 +327,7 @@ export class SongEditorPresenter {
       settings: settings as Song['settings'],
       updatedAt: Date.now(),
     });
+    this.touched.add('settings');
     // Settings are part of the song, and the same promise covers them: nothing
     // the user changes here needs a Save button (ADR-0001 — content and settings
     // are separate fields of one record, not separate documents).
@@ -345,6 +354,7 @@ export class SongEditorPresenter {
       return;
     }
     this._song.set({ ...song, name: trimmed, updatedAt: Date.now() });
+    this.touched.add('name');
     this.isDirty = true;
     this.scheduleSave();
   }
@@ -384,6 +394,7 @@ export class SongEditorPresenter {
       return;
     }
     this.isDirty = false;
+    this.touched.clear();
 
     const content = this._content();
     // The parser cache is DERIVED, never authored (PRD-DOMAIN-MODEL §Song):
@@ -407,6 +418,34 @@ export class SongEditorPresenter {
     // A save is one of the coarse sync boundaries (ADR-0004) — schedule a
     // debounced push. No-op unless automatic sync is active.
     this.sync.pushSoon();
+  }
+
+  /**
+   * Take in the stored version of the open song after a pull wrote a newer one.
+   *
+   * With nothing pending, the editor simply shows the pulled song. With an edit
+   * pending, the edit stays: the text being typed, and a name or settings
+   * changed here; every other field comes from the pulled row. Either way the
+   * next save writes on top of the other device's version, not over it with the
+   * copy loaded before the pull.
+   */
+  private async rebase(id: string): Promise<void> {
+    const stored = await this.songs.byId(id);
+    const mine = this._song();
+    if (!stored || !mine || mine.id !== id) return;
+    if (stored.updatedAt <= mine.updatedAt) return;
+
+    if (!this.isDirty) {
+      this._song.set(stored);
+      this._content.set(stored.content);
+      this._ast.set(this.parser.parse(stored.content));
+      return;
+    }
+    this._song.set({
+      ...stored,
+      name: this.touched.has('name') ? mine.name : stored.name,
+      settings: this.touched.has('settings') ? mine.settings : stored.settings,
+    });
   }
 
   /**

@@ -79,7 +79,10 @@ class FakeDocument {
 describe('SongEditorPresenter — flushing on the way out of the page', () => {
   let doc: FakeDocument;
   let upsert: jest.Mock;
+  let byId: jest.Mock;
   let presenter: SongEditorPresenter;
+  /** What the sync hands its pull listeners. */
+  let pulled: ((ids: { songs: string[]; songbooks: string[] }) => void)[];
 
   /** What the last write stored, or `undefined` if nothing was written. */
   const written = (): Song | undefined =>
@@ -88,6 +91,8 @@ describe('SongEditorPresenter — flushing on the way out of the page', () => {
   beforeEach(async () => {
     doc = new FakeDocument();
     upsert = jest.fn(async () => undefined);
+    byId = jest.fn(async () => SONG);
+    pulled = [];
 
     TestBed.configureTestingModule({
       providers: [
@@ -98,7 +103,7 @@ describe('SongEditorPresenter — flushing on the way out of the page', () => {
           provide: SongStore,
           useValue: {
             entities: () => [SONG],
-            byId: async () => SONG,
+            byId,
             upsert,
             refresh: jest.fn(async () => undefined),
           },
@@ -120,7 +125,16 @@ describe('SongEditorPresenter — flushing on the way out of the page', () => {
           useValue: { global: () => defaultGlobalSettings() },
         },
         { provide: UiStore, useValue: { isSongDark: () => false } },
-        { provide: SyncService, useValue: { pushSoon: jest.fn() } },
+        {
+          provide: SyncService,
+          useValue: {
+            pushSoon: jest.fn(),
+            onPulled: (listener: (typeof pulled)[number]) => {
+              pulled.push(listener);
+              return () => pulled.splice(pulled.indexOf(listener), 1);
+            },
+          },
+        },
         { provide: DownloadService, useValue: {} },
         { provide: ExportService, useValue: {} },
         { provide: ShareLinkService, useValue: {} },
@@ -192,5 +206,43 @@ describe('SongEditorPresenter — flushing on the way out of the page', () => {
 
     doc.fire('beforeunload');
     expect(upsert).toHaveBeenCalledTimes(1);
+  });
+
+  // A pull brings another device's version in while the song is open. The
+  // editor kept the copy it loaded, and its next save wrote that whole stale
+  // copy back with a fresh timestamp, over the other device's work.
+  describe('after a pull changes the open song', () => {
+    const pull = async () => {
+      for (const listener of pulled) listener({ songs: ['s1'], songbooks: [] });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    };
+
+    it('shows the pulled version when nothing is being edited', async () => {
+      byId.mockResolvedValue({
+        ...SONG,
+        content: 'theirs',
+        updatedAt: SONG.updatedAt + 10,
+      });
+      await pull();
+      expect(presenter.content()).toBe('theirs');
+    });
+
+    it('saves an edit on top of the pulled version, not the loaded one', async () => {
+      presenter.setContent('mine');
+      byId.mockResolvedValue({
+        ...SONG,
+        name: 'Renamed there',
+        favorite: true,
+        updatedAt: SONG.updatedAt + 10,
+      });
+      await pull();
+      await presenter.flushSave();
+
+      expect(written()).toMatchObject({
+        content: 'mine',
+        name: 'Renamed there',
+        favorite: true,
+      });
+    });
   });
 });

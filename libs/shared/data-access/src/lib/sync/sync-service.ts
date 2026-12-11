@@ -46,6 +46,12 @@ const PUSH_DEBOUNCE_MS = 3000;
 
 export type SyncStatus = 'idle' | 'syncing' | 'error';
 
+/** The ids of the rows a pull just wrote. */
+export interface PulledRows {
+  songs: string[];
+  songbooks: string[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class SyncService {
   private readonly supabaseBackend = inject(SupabaseSyncBackend);
@@ -93,6 +99,19 @@ export class SyncService {
   private cycle: Promise<void> | null = null;
   /** Someone asked for a sync while `cycle` ran: run one more. */
   private isRerunAsked = false;
+  private readonly pullListeners = new Set<(rows: PulledRows) => void>();
+
+  /**
+   * Hear about the rows a pull wrote. A screen holding its own copy of a record
+   * (the open song, the open songbook) re-reads it from here: the stores refresh
+   * on their own, but a copy that is not re-read is written back whole on the
+   * next edit, with a fresh timestamp, over what the other device did.
+   * Returns an unsubscribe.
+   */
+  onPulled(listener: (rows: PulledRows) => void): () => void {
+    this.pullListeners.add(listener);
+    return () => this.pullListeners.delete(listener);
+  }
   private started = false;
 
   /**
@@ -423,6 +442,13 @@ export class SyncService {
    * account row is among them. */
   private async reflectInStores(data: SnapshotData): Promise<void> {
     await Promise.all([this.songs.refresh(), this.songbooks.refresh()]);
+    if (data.songs.length > 0 || data.songbooks.length > 0) {
+      const rows: PulledRows = {
+        songs: data.songs.map((s) => s.id),
+        songbooks: data.songbooks.map((b) => b.id),
+      };
+      for (const listener of this.pullListeners) listener(rows);
+    }
     const user = data.user.find((u) => u.deletedAt === null);
     if (user) {
       // The All songs order rides along: it lives on the same account row and is
