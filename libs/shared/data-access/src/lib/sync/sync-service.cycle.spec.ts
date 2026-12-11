@@ -218,3 +218,47 @@ describe('SyncService — one cycle against concurrent writes', () => {
     expect((await db.songs.get('a'))?.name).toBe('theirs');
   });
 });
+
+// "Changed since the last sync" compares a row's time with this device's clock.
+// A row from a device whose clock runs ahead looked new here until this clock
+// caught up: the leave-page warning showed, and the row went back up.
+describe('SyncService — another device whose clock runs ahead', () => {
+  const HOUR = 3_600_000;
+
+  it('does not count its rows as unsynced here', async () => {
+    const { backend, sync } = await setup();
+    await sync.init();
+
+    backend.next = envelope({ songs: [song('r', Date.now() + HOUR)] });
+    await sync.syncNow();
+
+    expect(sync.hasUnsynced()).toBe(false);
+  });
+
+  it('never pushes its rows back once the pull has passed them', async () => {
+    const { backend, sync } = await setup();
+    await sync.init();
+    backend.next = envelope({ songs: [song('r', Date.now() + HOUR)] });
+    await sync.syncNow();
+
+    backend.pushed.length = 0;
+    await sync.syncNow();
+
+    const sent = backend.pushed.flatMap((p) => p.data.songs.map((s) => s.id));
+    expect(sent).not.toContain('r');
+  });
+
+  it('still pushes a local edit of such a row', async () => {
+    const { backend, sync, songs } = await setup();
+    await sync.init();
+    backend.next = envelope({ songs: [song('r', Date.now() + HOUR)] });
+    await sync.syncNow();
+
+    await songs.upsert(song('r', Date.now() + 2 * HOUR, { name: 'mine' }));
+    backend.pushed.length = 0;
+    await sync.syncNow();
+
+    const sent = backend.pushed.flatMap((p) => p.data.songs);
+    expect(sent.map((s) => s.name)).toContain('mine');
+  });
+});

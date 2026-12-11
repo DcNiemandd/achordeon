@@ -47,6 +47,13 @@ const META_WATERMARK = 'syncedAt:supabase';
 /** Server clock (`synced_at`, µs): where the next pull starts. Kept apart from
  * the watermark, because the two clocks belong to different machines. */
 const META_PULL_CURSOR = 'pulledAt:supabase';
+/**
+ * Pulled rows dated after the watermark, id to `updatedAt`: they came from a
+ * device whose clock runs ahead of this one. By time alone they look like local
+ * edits until this clock catches up, so they are listed as synced here. A local
+ * edit gives the row a new `updatedAt`, and it counts again.
+ */
+const META_AHEAD = 'aheadOfClock:supabase';
 
 /** How long a boundary push coalesces edits (ADR-0004: coarse, not per-keystroke).
  * A save, a reorder and an app-blur landing together fire one sync, not three. */
@@ -315,8 +322,9 @@ export class SyncService {
 
       const pulled = await this.supabaseBackend.pull(await this.readCursor());
       const remote = this.ingest(pulled);
+      let won: SnapshotData | null = null;
       if (remote !== null) {
-        const won = await this.applyRemote(remote.data);
+        won = await this.applyRemote(remote.data);
         await this.reflectInStores(won);
       }
 
@@ -327,8 +335,9 @@ export class SyncService {
       // one in the cloud, and brought back songs another device had deleted.
       sameAccount();
       const local = await snapshotFromDb(this.db);
+      const ahead = await this.readAhead();
       const changed = withoutRemote(
-        changedSince(local.data, watermark),
+        withoutAhead(changedSince(local.data, watermark), ahead),
         remote?.data,
       );
       if (hasRows(changed)) {
@@ -336,6 +345,7 @@ export class SyncService {
       }
 
       sameAccount();
+      await this.writeAhead(nextAhead(ahead, won, runStart));
       await this.writeWatermark(runStart);
       if (typeof pulled?.cursor === 'number') {
         await this.writeCursor(pulled.cursor);
@@ -436,9 +446,7 @@ export class SyncService {
    * account's unsynced work, which the clear-and-pull cannot get back.
    */
   async hasUnsyncedRows(): Promise<boolean> {
-    const watermark = await this.readWatermark();
-    const local = await snapshotFromDb(this.db);
-    return hasRows(changedSince(local.data, watermark));
+    return hasRows(await this.unsyncedRows());
   }
 
   async adoptDevice(): Promise<void> {
@@ -581,9 +589,30 @@ export class SyncService {
       this._hasUnsynced.set(false);
       return;
     }
+    this._hasUnsynced.set(hasRows(await this.unsyncedRows()));
+  }
+
+  /** The local rows the cloud does not have yet, as far as this device knows. */
+  private async unsyncedRows(): Promise<SnapshotData> {
     const watermark = await this.readWatermark();
     const local = await snapshotFromDb(this.db);
-    this._hasUnsynced.set(hasRows(changedSince(local.data, watermark)));
+    return withoutAhead(
+      changedSince(local.data, watermark),
+      await this.readAhead(),
+    );
+  }
+
+  private async readAhead(): Promise<Record<string, number>> {
+    const row = await this.db.meta.get(META_AHEAD);
+    try {
+      return row ? (JSON.parse(row.value) as Record<string, number>) : {};
+    } catch {
+      return {};
+    }
+  }
+
+  private async writeAhead(ahead: Record<string, number>): Promise<void> {
+    await this.db.meta.put({ key: META_AHEAD, value: JSON.stringify(ahead) });
   }
 
   private async readWatermark(): Promise<number> {
@@ -608,6 +637,7 @@ export class SyncService {
   private async resetMarks(): Promise<void> {
     await this.writeWatermark(0);
     await this.writeCursor(0);
+    await this.writeAhead({});
   }
 }
 
@@ -633,6 +663,41 @@ export function changedSince(data: SnapshotData, since: number): SnapshotData {
     songs: data.songs.filter((r) => r.updatedAt > since),
     songbooks: data.songbooks.filter((r) => r.updatedAt > since),
   };
+}
+
+/** Drop the rows listed as pulled ahead of this clock, at the listed version. */
+function withoutAhead(
+  changed: SnapshotData,
+  ahead: Record<string, number>,
+): SnapshotData {
+  const keep = <T extends BaseRecord>(rows: T[]) =>
+    rows.filter((r) => ahead[r.id] !== r.updatedAt);
+  return {
+    user: keep(changed.user),
+    songs: keep(changed.songs),
+    songbooks: keep(changed.songbooks),
+  };
+}
+
+/**
+ * The ahead list after a cycle that marks `watermark`: the rows it pulled that
+ * are still dated after it, plus earlier ones still ahead. A row the clock has
+ * passed is left to the watermark.
+ */
+function nextAhead(
+  ahead: Record<string, number>,
+  won: SnapshotData | null,
+  watermark: number,
+): Record<string, number> {
+  const next: Record<string, number> = {};
+  for (const [id, at] of Object.entries(ahead)) {
+    if (at > watermark) next[id] = at;
+  }
+  const rows = won ? [...won.user, ...won.songs, ...won.songbooks] : [];
+  for (const row of rows) {
+    if (row.updatedAt > watermark) next[row.id] = row.updatedAt;
+  }
+  return next;
 }
 
 /** Drop the rows the pull already carried at the same or a newer version: the
