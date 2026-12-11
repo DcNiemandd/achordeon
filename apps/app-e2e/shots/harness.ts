@@ -196,7 +196,9 @@ export const DEFAULT_PAD = 24;
 
 /**
  * The box to screenshot for a clipped shot: the element's own, grown by `pad`
- * on every side and clamped to the viewport.
+ * on every side and clamped to the viewport. Several selectors clip to the box
+ * around all of them, for a subject in two places (a popup and the button that
+ * opened it).
  *
  * A locator screenshot is the element and nothing else, which for a small
  * subject — four buttons, one field — crops so tight that the picture loses what
@@ -206,16 +208,24 @@ export const DEFAULT_PAD = 24;
  */
 export async function paddedClip(
   page: Page,
-  selector: string,
+  selector: string | readonly string[],
   pad: number = DEFAULT_PAD,
 ): Promise<{ x: number; y: number; width: number; height: number }> {
-  const box = await page.locator(selector).first().boundingBox();
-  if (!box) throw new Error(`"${selector}" has no box to clip.`);
-  const view = page.viewportSize() ?? { width: box.width, height: box.height };
-  const x = Math.max(0, box.x - pad);
-  const y = Math.max(0, box.y - pad);
-  const right = Math.min(view.width, box.x + box.width + pad);
-  const bottom = Math.min(view.height, box.y + box.height + pad);
+  const boxes = [];
+  for (const one of typeof selector === 'string' ? [selector] : selector) {
+    const box = await page.locator(one).first().boundingBox();
+    if (!box) throw new Error(`"${one}" has no box to clip.`);
+    boxes.push(box);
+  }
+  const left = Math.min(...boxes.map((b) => b.x));
+  const top = Math.min(...boxes.map((b) => b.y));
+  const edge = Math.max(...boxes.map((b) => b.x + b.width));
+  const foot = Math.max(...boxes.map((b) => b.y + b.height));
+  const view = page.viewportSize() ?? { width: edge, height: foot };
+  const x = Math.max(0, left - pad);
+  const y = Math.max(0, top - pad);
+  const right = Math.min(view.width, edge + pad);
+  const bottom = Math.min(view.height, foot + pad);
   return { x, y, width: right - x, height: bottom - y };
 }
 

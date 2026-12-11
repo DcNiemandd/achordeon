@@ -63,7 +63,8 @@ interface Common {
 interface ViewShot extends Common {
   readonly capture: {
     readonly mode: 'view';
-    readonly clip?: string;
+    /** One selector, or several to clip around all of them. */
+    readonly clip?: string | readonly string[];
     /** Room left around `clip`, in CSS pixels. Defaults to `DEFAULT_PAD`. */
     readonly pad?: number;
   };
@@ -228,6 +229,24 @@ export const SHOTS: readonly Shot[] = [
     },
   },
 
+  // The same modules on a phone: no rail there, the bar's menu button opens
+  // them as a popup. Clipped to the popup and the button it opens from, with a
+  // margin of the page around them.
+  // The labels are words here, not icons, so both locales.
+  {
+    name: 'mobile-menu',
+    arrange: async (page) => {
+      await seededGoto(page, 'songs');
+      await page.getByTestId('module-switcher').click();
+    },
+    viewport: { width: 420, height: 860 },
+    ready: '[data-testid="module-nav"]',
+    capture: {
+      mode: 'view',
+      clip: ['[data-testid="module-nav"]', '[data-testid="module-switcher"]'],
+    },
+  },
+
   // The nav rail on its own. The rail fills the viewport and pins Settings to
   // the bottom (space-between), so on a tall screen there is a wide gap. We
   // measure the two icon groups and shrink the viewport to their combined
@@ -301,9 +320,11 @@ export const SHOTS: readonly Shot[] = [
       const file = await (await waiting).path();
       if (!file) throw new Error('The export produced no file.');
 
-      // The picked-file path, minus the OS dialog Playwright cannot drive: the
-      // input is the real control the Import button clicks (`ImportPanel`).
-      await page.getByTestId('songs-import-input').setInputFiles({
+      // The picked-file path, minus the OS dialog Playwright cannot drive. The
+      // Import button opens the Import dialog, whose first row holds the
+      // Achordeon-file picker (`ImportDialog`).
+      await page.getByTestId('songs-import').click();
+      await page.getByTestId('import-achordeon-input').setInputFiles({
         name: 'achordeon-library.achordeon',
         mimeType: 'application/vnd.achordeon+json',
         buffer: readFileSync(file),
@@ -319,7 +340,7 @@ export const SHOTS: readonly Shot[] = [
     // every row cut off mid-word.
     capture: {
       mode: 'view',
-      clip: '[data-testid="import-dialog"] .panel',
+      clip: '[data-testid="import-preview-dialog"] .panel',
       pad: 0,
     },
   },
@@ -467,8 +488,16 @@ export const SHOTS: readonly Shot[] = [
   // Songbooks: the list of books.
   {
     name: 'songbooks',
-    arrange: (page) => seededGoto(page, 'songbooks'),
-    ready: '[data-testid="songbook-row"]',
+    // "Listing the books over the title page of the selected one": with nothing
+    // picked, pane B is an empty sheet. A click picks the first book and
+    // previews it (the double click would open it).
+    arrange: async (page) => {
+      await seededGoto(page, 'songbooks');
+      const bookId = await firstBookId(page);
+      await page.getByTestId(`open-${bookId}`).click();
+      await page.mouse.move(20, 20);
+    },
+    ready: '[data-testid="title-page"] svg',
     capture: { mode: 'view' },
   },
 
