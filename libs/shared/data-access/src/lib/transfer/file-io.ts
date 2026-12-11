@@ -102,9 +102,28 @@ export async function saveFile(
   // as a real HTTP attachment, which is the only form of "this is a file" no
   // browser argues with (see below). Falls through to the anchor when there is
   // no worker — the first load after an install, a dev build, a test.
-  if (await downloadViaWorker(blob, filename)) return;
+  if (!isWebKit() && (await downloadViaWorker(blob, filename))) return;
 
   downloadViaAnchor(blob, filename);
+}
+
+/**
+ * Safari, and every browser on an iPhone or iPad (all of them are WebKit there).
+ *
+ * **WebKit must not take the worker route.** When a navigation turns into a
+ * download, WebKit fetches the URL a second time for the download itself, and
+ * that second fetch goes to the network, past the service worker. No server has
+ * `__download/`, so the host's fallback answers with the app's index.html and
+ * Safari saves *that*: the reported "the PDF downloaded an HTML page" on an iPad.
+ * The anchor, which the worker route exists to avoid in Firefox, is what WebKit
+ * gets right: it saves a `blob:` URL with `download` as a file.
+ *
+ * By user agent, because the behaviour is the engine's and no feature test can
+ * see it. iPadOS Safari calls itself a Mac, which still reads as WebKit here.
+ */
+function isWebKit(): boolean {
+  const ua = globalThis.navigator?.userAgent ?? '';
+  return /AppleWebKit/.test(ua) && !/Chrome|Chromium|Android/.test(ua);
 }
 
 /** What the worker listens for, and how long the page waits for its answer
