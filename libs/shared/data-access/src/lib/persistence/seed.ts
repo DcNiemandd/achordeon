@@ -1,7 +1,7 @@
 // The starter library — Epic 4 follow-up
 // Spec: PRD-INFRASTRUCTURE.md §2 (this, the guide song and the gateway are the only
-// writers of IndexedDB). Not part of the Snapshot and never synced — seed rows are
-// ordinary songs the moment they land, indistinguishable from ones you typed.
+// writers of IndexedDB). Seed rows are ordinary songs the moment they land, and sync
+// like any other. Their ids and dates are fixed, so every device seeds the same rows.
 //
 // This is what a first-time user's library holds *besides* the localized guide song:
 // several songs, a songbook and a favourite, so that every module opens on content
@@ -110,6 +110,25 @@ and it renders a little larger.
   },
 ];
 
+/**
+ * When every seeded row was last changed, on every device.
+ *
+ * A fixed moment in the past, not the boot's clock, for the same reason the ids
+ * below are fixed: two devices must seed the *same* rows, so sync sees one copy
+ * of each rather than uploading a starter library per device. Being in the past is
+ * what makes a shared id safe: any edit or delete the user ever made is newer, so
+ * a device seeded later never wins over it (per-row LWW on `updatedAt`).
+ */
+export const SEED_EPOCH = Date.UTC(2026, 0, 1);
+
+/** A seeded row's id: fixed, so every device's copy is the same row. */
+function seedId(n: number): string {
+  return `00000000-0000-4000-8000-${n.toString(16).padStart(12, '0')}`;
+}
+
+/** The guide song's id, the same on every device (see `seedId`). */
+export const GUIDE_SONG_ID = seedId(1);
+
 /** Songbooks reference songs by index into `SEED_SONGS`, resolved to ids below. */
 const SEED_BOOKS: readonly {
   name: string;
@@ -125,7 +144,7 @@ const SEED_BOOKS: readonly {
 
 function buildSongs(now: number): Song[] {
   return SEED_SONGS.map((s, i) => ({
-    id: crypto.randomUUID(),
+    id: seedId(0x100 + i),
     // Spread the timestamps so "recently changed" has a real order rather than a
     // five-way tie — the first entry reads as the most recent of these. All of them
     // sit *behind* `now`, which the guide song keeps, so the tour stays the row
@@ -143,7 +162,7 @@ function buildSongs(now: number): Song[] {
 
 function buildBooks(now: number, songs: readonly Song[]): Songbook[] {
   return SEED_BOOKS.map((b, i) => ({
-    id: crypto.randomUUID(),
+    id: seedId(0x200 + i),
     createdAt: now - i * 1000,
     updatedAt: now - i * 1000,
     deletedAt: null,

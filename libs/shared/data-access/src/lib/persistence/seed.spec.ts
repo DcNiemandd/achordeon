@@ -51,12 +51,13 @@ describe('starterLibrary', () => {
     }
   });
 
-  it('hands back fresh ids on every call', () => {
-    const first = starterLibrary(1000000).songs.map((s) => s.id);
-    const second = starterLibrary(1000000).songs.map((s) => s.id);
+  it('hands back the same ids on every call, each one distinct', () => {
+    // Every device seeds the same rows, so sync merges them (`SEED_EPOCH`).
+    const first = starterLibrary(1000000);
+    const second = starterLibrary(1000000);
+    const ids = [...first.songs, ...first.books].map((r) => r.id);
 
-    expect(new Set([...first, ...second]).size).toBe(
-      first.length + second.length,
-    );
+    expect([...second.songs, ...second.books].map((r) => r.id)).toEqual(ids);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 });

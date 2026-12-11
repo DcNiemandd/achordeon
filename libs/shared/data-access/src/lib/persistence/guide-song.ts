@@ -11,7 +11,7 @@
 
 import type { Song, SongCache } from '@achordeon/shared/domain';
 import type { AchordeonDb } from './db';
-import { starterLibrary } from './seed';
+import { GUIDE_SONG_ID, SEED_EPOCH, starterLibrary } from './seed';
 
 /**
  * The guide song's text, supplied by the composition layer.
@@ -88,9 +88,11 @@ export async function applyFirstRun(
     if ((await db.songs.count()) > 0) {
       return 'nothing';
     }
-    const now = Date.now();
+    // The seed's own clock and ids, not this boot's: every device seeds the same
+    // rows, dated before any real edit (`SEED_EPOCH`).
+    const now = SEED_EPOCH;
     const song: Song = {
-      id: crypto.randomUUID(),
+      id: GUIDE_SONG_ID,
       createdAt: now,
       updatedAt: now,
       deletedAt: null,
