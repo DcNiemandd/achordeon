@@ -106,15 +106,18 @@ export class SyncService {
     // "unsynced" flag stayed stale in the meantime, since nothing recounted.
     this.settings.onSaved(() => this.pushSoon());
 
-    // A song/songbook write is not a push on its own — that stays on the coarse
-    // boundaries (focus/blur/nav, ADR-0004) so a rename does not spam the network.
-    // But it MUST recount "unsynced" the instant it lands, or the flag lies until
-    // the next cycle: the Settings status would read "synced" over a fresh rename,
-    // and the leave-the-page warning would let that rename be stranded in silence.
-    // The repository is the one choke point every edit AND every import passes.
-    const recount = () => void this.recomputeUnsynced();
-    this.songRepo.onSaved(recount);
-    this.songbookRepo.onSaved(recount);
+    // A song/songbook write schedules a push, the same as a changed default. The
+    // repository is the one choke point every edit AND every import passes, so
+    // nothing that writes has to remember to ask: the library list did not, and a
+    // star or a rename made there sat unsynced — with the leave-the-page warning
+    // up — until the window happened to blur. The push is still coarse (ADR-0004):
+    // `pushSoon` debounces, so a burst of writes is one cycle, not one per row.
+    // It recounts "unsynced" at once too, so the flag never lies in the meantime.
+    // Sync's own writes go to the database directly, not through the repository,
+    // so a pull can never schedule a push of itself.
+    const push = () => this.pushSoon();
+    this.songRepo.onSaved(push);
+    this.songbookRepo.onSaved(push);
 
     if (typeof window !== 'undefined') {
       // The handoff moment: the other device opening is when a pull matters.
