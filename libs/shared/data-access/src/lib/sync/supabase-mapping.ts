@@ -32,6 +32,9 @@ export interface SongRow {
   created_at: number;
   updated_at: number;
   deleted_at: number | null;
+  // Server-stamped arrival time (µs), the pull cursor. Never sent: the
+  // `stamp_synced_at` trigger writes it.
+  synced_at?: number;
 }
 
 /** A `public.songbooks` row (its ordered entries live in `songbook_songs`). */
@@ -50,6 +53,9 @@ export interface SongbookRow {
   created_at: number;
   updated_at: number;
   deleted_at: number | null;
+  // Server-stamped arrival time (µs), the pull cursor. Never sent: the
+  // `stamp_synced_at` trigger writes it.
+  synced_at?: number;
 }
 
 /** One ordered slot of a songbook. `song_id` MAY repeat within a songbook. */
@@ -78,6 +84,9 @@ export interface ProfileRow {
   created_at: number;
   updated_at: number;
   deleted_at: number | null;
+  // Server-stamped arrival time (µs), the pull cursor. Never sent: the
+  // `stamp_synced_at` trigger writes it.
+  synced_at?: number;
 }
 
 export function songToRow(song: Song): SongRow {

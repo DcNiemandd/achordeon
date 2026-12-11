@@ -34,7 +34,11 @@ import { SupabaseSyncBackend } from './supabase-backend';
 import { DriveSyncBackend } from './drive-backend';
 
 const META_AUTO_SYNC = 'autoSync';
+/** Local clock: rows edited after it have not been pushed. */
 const META_WATERMARK = 'syncedAt:supabase';
+/** Server clock (`synced_at`, µs): where the next pull starts. Kept apart from
+ * the watermark, because the two clocks belong to different machines. */
+const META_PULL_CURSOR = 'pulledAt:supabase';
 
 /** How long a boundary push coalesces edits (ADR-0004: coarse, not per-keystroke).
  * A save, a reorder and an app-blur landing together fire one sync, not three. */
@@ -161,7 +165,8 @@ export class SyncService {
       const runStart = Date.now();
       const watermark = await this.readWatermark();
 
-      const remote = this.ingest(await this.supabaseBackend.pull(watermark));
+      const pulled = await this.supabaseBackend.pull(await this.readCursor());
+      const remote = this.ingest(pulled);
       if (remote !== null) {
         const won = await this.applyRemote(remote.data);
         await this.reflectInStores(won);
@@ -182,6 +187,9 @@ export class SyncService {
       }
 
       await this.writeWatermark(runStart);
+      if (typeof pulled?.cursor === 'number') {
+        await this.writeCursor(pulled.cursor);
+      }
       this._status.set('idle');
       await this.recomputeUnsynced();
     } catch (e) {
@@ -300,7 +308,7 @@ export class SyncService {
       },
     );
     await this.ownership.claimFor(uid);
-    await this.writeWatermark(0);
+    await this.resetMarks();
     await Promise.all([this.songs.refresh(), this.songbooks.refresh()]);
     await this.syncNow();
   }
@@ -316,7 +324,7 @@ export class SyncService {
       // cycle pushes EVERY local row (and pulls every remote one) — a full
       // two-way fuse. Without this, a stale watermark from an earlier cycle
       // leaves the existing library behind and only new edits ever upload.
-      await this.writeWatermark(0);
+      await this.resetMarks();
       await this.syncNow();
     } else {
       await this.recomputeUnsynced();
@@ -419,6 +427,21 @@ export class SyncService {
 
   private async writeWatermark(at: number): Promise<void> {
     await this.db.meta.put({ key: META_WATERMARK, value: String(at) });
+  }
+
+  private async readCursor(): Promise<number> {
+    const row = await this.db.meta.get(META_PULL_CURSOR);
+    return row ? Number(row.value) : 0;
+  }
+
+  private async writeCursor(at: number): Promise<void> {
+    await this.db.meta.put({ key: META_PULL_CURSOR, value: String(at) });
+  }
+
+  /** Push every local row and pull every remote one on the next cycle. */
+  private async resetMarks(): Promise<void> {
+    await this.writeWatermark(0);
+    await this.writeCursor(0);
   }
 }
 

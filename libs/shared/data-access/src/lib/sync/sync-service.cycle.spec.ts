@@ -51,7 +51,8 @@ function envelope(data: Partial<SnapshotData> = {}): SnapshotEnvelope {
 class FakeBackend {
   readonly id = 'supabase' as const;
   readonly pushed: SnapshotEnvelope[] = [];
-  next: SnapshotEnvelope = envelope();
+  next: SnapshotEnvelope & { cursor?: number } = envelope();
+  readonly asked: number[] = [];
   private gate: Promise<void> | null = null;
   private release: (() => void) | null = null;
   pulls = 0;
@@ -65,8 +66,9 @@ class FakeBackend {
     this.gate = null;
   }
 
-  async pull(): Promise<SnapshotEnvelope> {
+  async pull(cursor: number): Promise<SnapshotEnvelope> {
     this.pulls++;
+    this.asked.push(cursor);
     if (this.gate) await this.gate;
     const out = this.next;
     this.next = envelope();
@@ -163,6 +165,25 @@ describe('SyncService — one cycle against concurrent writes', () => {
 
     const sent = backend.pushed.flatMap((p) => p.data.songs.map((s) => s.id));
     expect(sent).toContain('late');
+  });
+
+  // The cursor is the server's arrival stamp, handed back by the pull. Asking
+  // by this device's clock skipped every row that was edited before the last
+  // sync but reached the server after it.
+  it('asks the next pull from the cursor the last one returned', async () => {
+    const { backend, sync } = await setup();
+    backend.next = { ...envelope(), cursor: 555 };
+    await sync.init();
+    await sync.syncNow();
+    expect(backend.asked).toEqual([0, 555]);
+  });
+
+  it('pulls everything again when sync is turned on', async () => {
+    const { backend, sync } = await setup();
+    backend.next = { ...envelope(), cursor: 555 };
+    await sync.init();
+    await sync.setAutoSync(true);
+    expect(backend.asked).toEqual([0, 0]);
   });
 
   it('still takes a newer remote row', async () => {
