@@ -26,7 +26,8 @@ const OUT = resolve(here, '../public/icons');
  * The docs site wears the same mark, so its favicons are emitted from here too —
  * one description, both properties, and no way for the two to drift. Docusaurus
  * serves `static/` verbatim, so the files land under the names its config names
- * (`img/favicon.ico`, `img/favicon.svg`) and are committed like the app's.
+ * (`img/favicon.ico`, `img/favicon.svg`, the large PNGs and the Apple touch
+ * icon) and are committed like the app's.
  */
 const DOCS_OUT = resolve(here, '../../docs/static/img');
 
@@ -59,12 +60,13 @@ const BARS = [
 /**
  * The same mark, cut for a 16px tab strip: two chords over one lyric line, at
  * roughly three times the stroke weight. Six thin rows at that size are a smudge,
- * and a favicon's only job is to be recognised at a glance.
+ * and a favicon's only job is to be recognised at a glance. The lyric line is
+ * the dimmer white, as in the full mark: chords over words is the whole picture.
  */
 const FAVICON_BARS = [
   { x: 112, y: 144, w: 112, h: 88 },
   { x: 272, y: 144, w: 128, h: 88 },
-  { x: 112, y: 296, w: 288, h: 88 },
+  { x: 112, y: 296, w: 288, h: 88, dim: true },
 ];
 
 /** Corner radius of the plate, on the same 512 grid. `0` is a full-bleed square. */
@@ -83,11 +85,14 @@ function main() {
     svg({ radius: 0, scale: MASKABLE_INSET }),
   );
 
-  for (const size of [192, 512]) {
-    writeFileSync(
-      resolve(OUT, `icon-${size}.png`),
-      png(size, { radius: PLATE_RADIUS }),
-    );
+  // The full mark at sizes where its six rows read: what a home screen, a
+  // bookmark tile or a search result asks for when it wants more than a tab icon.
+  const largeIcons = [192, 512].map((size) => ({
+    name: `icon-${size}.png`,
+    data: png(size, { radius: PLATE_RADIUS }),
+  }));
+  for (const { name, data } of largeIcons) {
+    writeFileSync(resolve(OUT, name), data);
   }
   writeFileSync(
     resolve(OUT, 'icon-maskable-512.png'),
@@ -96,10 +101,8 @@ function main() {
   // iOS ignores the manifest's icons for "Add to Home Screen" and reads
   // `apple-touch-icon` instead — and it composites onto its own rounded plate,
   // so this one is square-cornered too.
-  writeFileSync(
-    resolve(OUT, 'apple-touch-icon.png'),
-    png(180, { radius: 0, scale: MASKABLE_INSET }),
-  );
+  const appleTouchIcon = png(180, { radius: 0, scale: MASKABLE_INSET });
+  writeFileSync(resolve(OUT, 'apple-touch-icon.png'), appleTouchIcon);
 
   // The favicon, from the same mark, at the root where `index.html` names it. At
   // 16px the two lyric rows collapse into a smudge, so the small sizes drop to a
@@ -120,6 +123,12 @@ function main() {
   mkdirSync(DOCS_OUT, { recursive: true });
   writeFileSync(resolve(DOCS_OUT, 'favicon.ico'), faviconIco);
   writeFileSync(resolve(DOCS_OUT, 'favicon.svg'), faviconSvg);
+  // Without these the docs had only the bold 16–48px cut, and anything wanting
+  // a large icon scaled that up. `docusaurus.config.ts` links them.
+  for (const { name, data } of largeIcons) {
+    writeFileSync(resolve(DOCS_OUT, name), data);
+  }
+  writeFileSync(resolve(DOCS_OUT, 'apple-touch-icon.png'), appleTouchIcon);
 
   mkdirSync(DOCS_ROOT_OUT, { recursive: true });
   writeFileSync(resolve(DOCS_ROOT_OUT, 'favicon.ico'), faviconIco);

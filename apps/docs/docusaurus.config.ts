@@ -328,6 +328,27 @@ const config: Config = {
         href: `${baseUrl}img/favicon.svg`,
       },
     },
+    // The full mark for anything that wants more than a tab icon: a phone's home
+    // screen, a bookmark tile, a search result. Both favicons above are the bold
+    // cut drawn for 16px, so without these that small cut got scaled up. Same
+    // generator, same files as the app's.
+    ...[192, 512].map((size) => ({
+      tagName: 'link',
+      attributes: {
+        rel: 'icon',
+        type: 'image/png',
+        sizes: `${size}x${size}`,
+        href: `${baseUrl}img/icon-${size}.png`,
+      },
+    })),
+    // iOS reads neither of the above for "Add to Home Screen".
+    {
+      tagName: 'link',
+      attributes: {
+        rel: 'apple-touch-icon',
+        href: `${baseUrl}img/apple-touch-icon.png`,
+      },
+    },
     // Deploy-only (see `isDev`): the locale redirect would bounce a Czech browser
     // to `/cs/…`, which the dev server does not serve at all — `docusaurus start`
     // builds a single locale, so the other one is a 404 rather than a translation.
