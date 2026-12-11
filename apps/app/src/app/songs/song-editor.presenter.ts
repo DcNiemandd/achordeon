@@ -377,6 +377,9 @@ export class SongEditorPresenter {
    * change their mind, and undo is the editor's job (session-only, per CONTEXT).
    */
   private scheduleSave(): void {
+    // Unsaved typing is not in the database, so the sync cannot count it. The
+    // leave-page warning has to hear about it from here (ADR-0004).
+    this.sync.setEditPending(true);
     if (this.saveTimer !== null) {
       clearTimeout(this.saveTimer);
     }
@@ -391,6 +394,7 @@ export class SongEditorPresenter {
     }
     const song = this._song();
     if (!song || !this.isDirty) {
+      this.sync.setEditPending(false);
       return;
     }
     this.isDirty = false;
@@ -412,6 +416,9 @@ export class SongEditorPresenter {
 
     this._song.set(saved);
     await this.songs.upsert(saved);
+    // Only now: the write has set the sync's own flag (`pushSoon`), so the
+    // warning never drops between the typing and the saved row.
+    this.sync.setEditPending(false);
     // The explorer's window is sorted and filtered by things that just moved —
     // the name's neighbours, `changed`, the searched title.
     await this.songs.refresh();

@@ -83,6 +83,8 @@ describe('SongEditorPresenter — flushing on the way out of the page', () => {
   let presenter: SongEditorPresenter;
   /** What the sync hands its pull listeners. */
   let pulled: ((ids: { songs: string[]; songbooks: string[] }) => void)[];
+  /** What the editor last told the sync about its unsaved typing. */
+  let setEditPending: jest.Mock;
 
   /** What the last write stored, or `undefined` if nothing was written. */
   const written = (): Song | undefined =>
@@ -93,6 +95,7 @@ describe('SongEditorPresenter — flushing on the way out of the page', () => {
     upsert = jest.fn(async () => undefined);
     byId = jest.fn(async () => SONG);
     pulled = [];
+    setEditPending = jest.fn();
 
     TestBed.configureTestingModule({
       providers: [
@@ -129,6 +132,7 @@ describe('SongEditorPresenter — flushing on the way out of the page', () => {
           provide: SyncService,
           useValue: {
             pushSoon: jest.fn(),
+            setEditPending,
             onPulled: (listener: (typeof pulled)[number]) => {
               pulled.push(listener);
               return () => pulled.splice(pulled.indexOf(listener), 1);
@@ -176,6 +180,28 @@ describe('SongEditorPresenter — flushing on the way out of the page', () => {
     doc.fire('beforeunload');
 
     expect(written()?.content).toBe('a line\nand another');
+  });
+
+  // The leave-page warning is the sync's flag, and the sync only sees saved
+  // rows. Typing inside the save debounce left the tab with no warning.
+  it('tells the sync about typing until it is saved', async () => {
+    presenter.setContent('not saved yet');
+    expect(setEditPending).toHaveBeenLastCalledWith(true);
+
+    await presenter.flushSave();
+
+    expect(upsert).toHaveBeenCalledTimes(1);
+    expect(setEditPending).toHaveBeenLastCalledWith(false);
+  });
+
+  it('tells the sync about a rename and a setting until they are saved', async () => {
+    presenter.rename('Renamed');
+    expect(setEditPending).toHaveBeenLastCalledWith(true);
+    await presenter.flushSave();
+    expect(setEditPending).toHaveBeenLastCalledWith(false);
+
+    presenter.patchSettings({ bodyFont: 'courierprime' });
+    expect(setEditPending).toHaveBeenLastCalledWith(true);
   });
 
   it('does not write twice when pagehide follows beforeunload', () => {

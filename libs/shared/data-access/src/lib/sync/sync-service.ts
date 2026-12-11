@@ -90,6 +90,8 @@ export class SyncService {
   /** The switch as the user left it, or null when they never touched it. */
   private readonly _storedToggle = signal<boolean | null>(null);
   private readonly _hasUnsynced = signal(false);
+  /** The editor holds typing it has not saved yet (`setEditPending`). */
+  private readonly _isEditPending = signal(false);
 
   readonly status = this._status.asReadonly();
   readonly lastError = this._lastError.asReadonly();
@@ -102,8 +104,11 @@ export class SyncService {
   readonly autoSync = computed(() => this._storedToggle() ?? this.auth.isPro());
   /** Local changes that have not reached the cloud for a sync-on user — the
    * warn-before-leaving signal (there is no live channel to catch up the other
-   * device). */
-  readonly hasUnsynced = this._hasUnsynced.asReadonly();
+   * device). Typing the editor has not saved yet counts too: it is not even in
+   * the database, so the recount cannot see it. */
+  readonly hasUnsynced = computed(
+    () => this._hasUnsynced() || (this._isEditPending() && this.isActive()),
+  );
 
   /** Automatic Supabase sync is live right now — signed in, paid, toggle on, and
    * the local library is this account's to sync. A library owned by a different
@@ -204,9 +209,24 @@ export class SyncService {
   /** A meaningful boundary reached (editor save/close, reorder commit) — schedule
    * a coalesced push. Cheap to call often; it debounces. */
   pushSoon(): void {
+    // A write just happened, so it is unsynced now. The recount reads the
+    // database, and until it answers the flag would say otherwise.
+    if (this.isActive()) this._hasUnsynced.set(true);
     void this.recomputeUnsynced().catch(() => undefined);
     if (this.pushTimer !== null) clearTimeout(this.pushTimer);
     this.pushTimer = setTimeout(() => void this.syncNow(), PUSH_DEBOUNCE_MS);
+  }
+
+  /**
+   * The editor has typing it has not saved yet, or has just saved it.
+   *
+   * It saves 400 ms after the last keystroke, and only a saved row can be
+   * counted. Without this, closing the tab inside that window left with no
+   * warning, though the typing had reached neither the database nor the cloud.
+   * Cleared only after the save, whose write sets the flag in `pushSoon`.
+   */
+  setEditPending(isPending: boolean): void {
+    this._isEditPending.set(isPending);
   }
 
   /** Push immediately, cancelling any pending debounce (app blur/close). */

@@ -124,6 +124,42 @@ describe('SyncService — following the account', () => {
     expect(t.pulls()).toBe(0);
   });
 
+  // The editor saves 400 ms after the last keystroke, and the flag only moved
+  // after that save: closing the tab inside the window left without a warning.
+  it('counts typing the editor has not saved yet as unsynced', async () => {
+    const t = await setup({ uid: 'uid', isPro: true });
+    await t.sync.init();
+    await settle();
+    expect(t.sync.hasUnsynced()).toBe(false);
+
+    t.sync.setEditPending(true);
+    expect(t.sync.hasUnsynced()).toBe(true);
+
+    t.sync.setEditPending(false);
+    expect(t.sync.hasUnsynced()).toBe(false);
+  });
+
+  it('does not warn about unsaved typing when sync is off', async () => {
+    const t = await setup({ uid: null, isPro: false });
+    await t.sync.init();
+
+    t.sync.setEditPending(true);
+
+    expect(t.sync.hasUnsynced()).toBe(false);
+  });
+
+  // The save lands and the flag recounts from the database, which takes a read.
+  // In between, it said "all synced" about a row that was just written.
+  it('flags a write at once, before the recount reads the database', async () => {
+    const t = await setup({ uid: 'uid', isPro: true });
+    await t.sync.init();
+    await settle();
+
+    t.sync.pushSoon();
+
+    expect(t.sync.hasUnsynced()).toBe(true);
+  });
+
   // The flag kept warning about a library nobody could sync any more.
   it('stops warning about unsynced rows after signing out', async () => {
     const t = await setup({ uid: 'uid', isPro: true });
