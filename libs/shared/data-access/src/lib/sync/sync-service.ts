@@ -39,6 +39,7 @@ import { SongbookStore } from '../stores/songbook-store';
 import { SettingsStore } from '../stores/settings-store';
 import { SupabaseSyncBackend } from './supabase-backend';
 import { DriveSyncBackend } from './drive-backend';
+import { ROW_CHANNEL, type PulledRows } from './row-channel';
 
 const META_AUTO_SYNC = 'autoSync';
 /** Local clock: rows edited after it have not been pushed. */
@@ -64,11 +65,7 @@ export class AccountChangedError extends Error {
   }
 }
 
-/** The ids of the rows a pull just wrote. */
-export interface PulledRows {
-  songs: string[];
-  songbooks: string[];
-}
+export type { PulledRows } from './row-channel';
 
 @Injectable({ providedIn: 'root' })
 export class SyncService {
@@ -78,6 +75,7 @@ export class SyncService {
   private readonly db = inject(ACHORDEON_DB);
   private readonly songRepo = inject(SONG_REPOSITORY);
   private readonly songbookRepo = inject(SONGBOOK_REPOSITORY);
+  private readonly rowChannel = inject(ROW_CHANNEL);
   private readonly songs = inject(SongStore);
   private readonly songbooks = inject(SongbookStore);
   private readonly settings = inject(SettingsStore);
@@ -149,7 +147,7 @@ export class SyncService {
   }
 
   /**
-   * Hear about the rows a pull wrote. A screen holding its own copy of a record
+   * Hear about the rows a pull or another tab wrote. A screen holding its own copy of a record
    * (the open song, the open songbook) re-reads it from here: the stores refresh
    * on their own, but a copy that is not re-read is written back whole on the
    * next edit, with a fresh timestamp, over what the other device did.
@@ -192,9 +190,18 @@ export class SyncService {
     // It recounts "unsynced" at once too, so the flag never lies in the meantime.
     // Sync's own writes go to the database directly, not through the repository,
     // so a pull can never schedule a push of itself.
-    const push = () => this.pushSoon();
-    this.songRepo.onSaved(push);
-    this.songbookRepo.onSaved(push);
+    this.songRepo.onSaved((ids) => {
+      this.rowChannel?.post({ songs: [...ids], songbooks: [] });
+      this.pushSoon();
+    });
+    this.songbookRepo.onSaved((ids) => {
+      this.rowChannel?.post({ songs: [], songbooks: [...ids] });
+      this.pushSoon();
+    });
+    // Another tab wrote these rows in the shared database. Take them in like a
+    // pull, so an open editor there builds on them instead of saving over them.
+    // Not posted on: that tab already told everyone.
+    this.rowChannel?.listen((rows) => void this.takeFromOtherTab(rows));
 
     if (typeof window !== 'undefined') {
       // The handoff moment: the other device opening is when a pull matters.
@@ -543,6 +550,9 @@ export class SyncService {
         songbooks: data.songbooks.map((b) => b.id),
       };
       for (const listener of this.pullListeners) listener(rows);
+      // The pull wrote the database past the repository, so the other tabs
+      // would not hear of it from there.
+      this.rowChannel?.post(rows);
     }
     const user = data.user.find((u) => u.deletedAt === null);
     if (user) {
@@ -555,6 +565,12 @@ export class SyncService {
         allSongsOrder: user.allSongsOrder,
       });
     }
+  }
+
+  private async takeFromOtherTab(rows: PulledRows): Promise<void> {
+    await Promise.all([this.songs.refresh(), this.songbooks.refresh()]);
+    for (const listener of this.pullListeners) listener(rows);
+    await this.recomputeUnsynced().catch(() => undefined);
   }
 
   private async recomputeUnsynced(): Promise<void> {
