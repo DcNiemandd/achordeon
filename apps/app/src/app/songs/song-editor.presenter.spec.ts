@@ -204,6 +204,47 @@ describe('SongEditorPresenter — flushing on the way out of the page', () => {
     expect(setEditPending).toHaveBeenLastCalledWith(true);
   });
 
+  // The edit was marked saved before the write. A write that failed (storage
+  // full, the database closed) dropped it, and nothing tried again.
+  describe('when a save fails', () => {
+    beforeEach(() => {
+      upsert.mockRejectedValueOnce(new Error('QuotaExceededError'));
+      jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    });
+
+    afterEach(() => jest.restoreAllMocks());
+
+    it('keeps the edit and writes it on the next save', async () => {
+      presenter.setContent('kept after a failed write');
+
+      await presenter.flushSave();
+      await presenter.flushSave();
+
+      expect(upsert).toHaveBeenCalledTimes(2);
+      expect(written()?.content).toBe('kept after a failed write');
+    });
+
+    it('keeps the leave-page warning up while the edit is unsaved', async () => {
+      presenter.setContent('not stored');
+
+      await presenter.flushSave();
+
+      expect(setEditPending).toHaveBeenLastCalledWith(true);
+    });
+
+    it('keeps a rename over a pulled version after a failed write', async () => {
+      presenter.rename('Mine');
+
+      await presenter.flushSave();
+      byId.mockResolvedValueOnce({ ...SONG, name: 'Theirs', updatedAt: 9e12 });
+      pulled.forEach((listener) => listener({ songs: ['s1'], songbooks: [] }));
+      await new Promise((r) => setTimeout(r, 0));
+      await presenter.flushSave();
+
+      expect(written()?.name).toBe('Mine');
+    });
+  });
+
   it('does not write twice when pagehide follows beforeunload', () => {
     presenter.patchSettings({ bodyFont: 'courierprime' });
 

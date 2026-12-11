@@ -397,6 +397,7 @@ export class SongEditorPresenter {
       this.sync.setEditPending(false);
       return;
     }
+    const touched = [...this.touched];
     this.isDirty = false;
     this.touched.clear();
 
@@ -415,7 +416,17 @@ export class SongEditorPresenter {
     };
 
     this._song.set(saved);
-    await this.songs.upsert(saved);
+    try {
+      await this.songs.upsert(saved);
+    } catch (error) {
+      // The write failed (storage full, the database closed). The edit is still
+      // only on screen, so it stays unsaved: dirty, its fields still the user's
+      // over a pull, the leave-page warning up. The next save tries again.
+      this.isDirty = true;
+      for (const field of touched) this.touched.add(field);
+      console.error('Saving the song failed', error);
+      return;
+    }
     // Only now: the write has set the sync's own flag (`pushSoon`), so the
     // warning never drops between the typing and the saved row.
     this.sync.setEditPending(false);
