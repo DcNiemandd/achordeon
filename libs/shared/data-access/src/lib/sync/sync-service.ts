@@ -9,9 +9,11 @@
 // additive, so an unconfigured or signed-out app behaves exactly as before.
 
 import { Injectable, computed, inject, signal } from '@angular/core';
+import type { Table } from 'dexie';
 import {
   migrate,
   mergeSnapshots,
+  type BaseRecord,
   type SnapshotData,
   type SnapshotEnvelope,
 } from '@achordeon/shared/domain';
@@ -162,9 +164,8 @@ export class SyncService {
 
       const remote = this.ingest(await this.supabaseBackend.pull(watermark));
       if (remote !== null) {
-        const merged = mergeSnapshots(local.data, remote.data);
-        await this.applyToDb(merged);
-        await this.reflectInStores(merged);
+        const won = await this.applyRemote(remote.data);
+        await this.reflectInStores(won);
       }
 
       const changed = changedSince(local.data, watermark);
@@ -242,11 +243,9 @@ export class SyncService {
       return true;
     }
 
-    const local = await snapshotFromDb(this.db);
-    const merged = mergeSnapshots(local.data, remote.data);
-    const data = { ...merged, user: local.data.user };
-    await this.applyToDb(data);
-    await this.reflectInStores(data);
+    // The account row stays this device's: see above.
+    const won = await this.applyRemote({ ...remote.data, user: [] });
+    await this.reflectInStores(won);
     await this.recomputeUnsynced();
     return true;
   }
@@ -343,26 +342,43 @@ export class SyncService {
     return snapshot;
   }
 
-  /** Upsert merged rows into the local tables (no clear — the merge already
-   * reconciled everything, so this is a plain write-through). */
-  private async applyToDb(data: SnapshotData): Promise<void> {
-    await this.db.transaction(
+  /**
+   * Write the remote rows that win (per-row LWW) and return them.
+   *
+   * **Only remote rows, and only against what the database holds now.** The
+   * cycle reads the library before it goes to the network, and the user keeps
+   * working while it waits: a star, a rename, the editor's autosave. Writing the
+   * merge of that early read back over the tables put the old copy over each of
+   * those, with its old `updatedAt`, so the edit was gone and never counted as
+   * unsynced either. Here the comparison happens inside one read-write
+   * transaction, against the rows as they are, so a local write either landed
+   * before it (and wins if newer) or waits for it (and lands after).
+   */
+  private async applyRemote(remote: SnapshotData): Promise<SnapshotData> {
+    return this.db.transaction(
       'rw',
       this.db.user,
       this.db.songs,
       this.db.songbooks,
       async () => {
-        await Promise.all([
-          this.db.user.bulkPut(data.user),
-          this.db.songs.bulkPut(data.songs),
-          this.db.songbooks.bulkPut(data.songbooks),
+        const [user, songs, songbooks] = await Promise.all([
+          newerThanStored(this.db.user, remote.user),
+          newerThanStored(this.db.songs, remote.songs),
+          newerThanStored(this.db.songbooks, remote.songbooks),
         ]);
+        await Promise.all([
+          this.db.user.bulkPut(user),
+          this.db.songs.bulkPut(songs),
+          this.db.songbooks.bulkPut(songbooks),
+        ]);
+        return { user, songs, songbooks };
       },
     );
   }
 
-  /** Reflect a just-merged snapshot into the running stores so the UI updates
-   * without a reload — the windowed lists re-query, settings re-hydrate. */
+  /** Reflect the rows a pull wrote into the running stores so the UI updates
+   * without a reload — the windowed lists re-query, settings re-hydrate when the
+   * account row is among them. */
   private async reflectInStores(data: SnapshotData): Promise<void> {
     await Promise.all([this.songs.refresh(), this.songbooks.refresh()]);
     const user = data.user.find((u) => u.deletedAt === null);
@@ -396,6 +412,20 @@ export class SyncService {
   private async writeWatermark(at: number): Promise<void> {
     await this.db.meta.put({ key: META_WATERMARK, value: String(at) });
   }
+}
+
+/** The rows of `remote` that beat the stored copy: missing locally, or newer.
+ * Ties keep the stored row, as `mergeRecords` does. */
+async function newerThanStored<T extends BaseRecord>(
+  table: Table<T, string>,
+  remote: readonly T[],
+): Promise<T[]> {
+  if (remote.length === 0) return [];
+  const stored = await table.bulkGet(remote.map((r) => r.id));
+  return remote.filter((row, i) => {
+    const mine = stored[i];
+    return mine === undefined || row.updatedAt > mine.updatedAt;
+  });
 }
 
 /** The rows in a snapshot whose local edit is newer than the watermark — the set
