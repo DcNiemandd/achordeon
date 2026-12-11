@@ -642,6 +642,34 @@ test.describe('about', () => {
     await expect(page.getByTestId('feedback-preview')).toBeHidden();
   });
 
+  // The dialog has an address of its own, so the docs (and anyone) can link
+  // straight to it, and Back closes it like any other place in the app.
+  test('the report dialog is a URL: linked to, opened into, closed out of', async ({
+    page,
+  }) => {
+    const open = page.getByTestId('about-report');
+    test.skip((await open.count()) === 0, 'built without a backend');
+
+    await open.click();
+    await expect(page.getByTestId('feedback-dialog')).toBeVisible();
+    await expect(page).toHaveURL(/\/settings\?dialog=report$/);
+
+    await page.getByTestId('feedback-cancel').click();
+    await expect(page.getByTestId('feedback-dialog')).toBeHidden();
+    await expect(page).toHaveURL(/\/settings$/);
+
+    // Back from the open dialog returns to the page under it.
+    await open.click();
+    await expect(page.getByTestId('feedback-dialog')).toBeVisible();
+    await page.goBack();
+    await expect(page.getByTestId('feedback-dialog')).toBeHidden();
+    await expect(page).toHaveURL(/\/settings$/);
+
+    // A cold load of the link lands with the dialog already open.
+    await page.goto('settings?dialog=report');
+    await expect(page.getByTestId('feedback-dialog')).toBeVisible();
+  });
+
   // The point of the whole attachment: a renderer bug is reproduced by loading
   // the song back, so what travels is the export envelope — not a description of
   // it. Settings is a different screen from the editor, which is exactly why
