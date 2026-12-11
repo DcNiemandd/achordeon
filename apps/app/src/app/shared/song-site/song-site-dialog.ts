@@ -1,9 +1,11 @@
-// Song site dialog — plans/import-chord-sheets.md phase 6 (Q15, Q16, Q59, Q62)
+// Song site dialog — plans/import-chord-sheets.md phase 6 (Q15, Q59, Q62),
+// ADR-0020.
 //
 // One input: a song's name, an artist, or a link. Enter or Search asks; typing
 // never does, because every search is a request to every site (Q59). Results
-// come grouped by site, each in the site's own order, and a site that failed
-// says so in its own group while the rest still show.
+// come as one list in the function's order, each row tagged with the sites that
+// have the song. A site that failed says so above the list, and the rest still
+// show.
 //
 // Controlled: the flow holds the query and the results, so Back from the
 // preview finds them exactly as they were (Q18).
@@ -19,8 +21,9 @@ import {
 import { Autofocus, Button, Dialog, Field, Icon } from '../../primitives';
 import type {
   SongSiteFailureCode,
+  SongSiteNoticeItem,
   SongSitePick,
-  SongSiteResultGroup,
+  SongSiteResult,
 } from './song-site-model';
 
 @Component({
@@ -74,41 +77,43 @@ import type {
           <p class="failure" role="alert" data-testid="song-site-failure">
             {{ failureText() }}
           </p>
-        } @else if (groups(); as groups) {
+        } @else if (results(); as results) {
+          @for (notice of notices(); track notice.siteName) {
+            <p class="notice" data-testid="song-site-notice">
+              {{ noticeText(notice) }}
+            </p>
+          }
           @if (isNothingFound()) {
             <p class="empty" data-testid="song-site-empty">
               {{ nothingFound }}
             </p>
           }
-          @for (group of groups; track group.site) {
-            @if (group.notice || group.results.length > 0) {
-              <section class="group" data-testid="song-site-group">
-                <h3 class="site">{{ group.siteName }}</h3>
-                @if (group.notice) {
-                  <p class="notice">{{ noticeText(group) }}</p>
-                }
-                <ul class="results">
-                  @for (result of group.results; track result.id) {
-                    <li>
-                      <button
-                        type="button"
-                        class="result"
-                        data-testid="song-site-result"
-                        (click)="
-                          chosen.emit({ site: group.site, id: result.id })
-                        "
-                      >
-                        <span class="song">{{ result.title }}</span>
-                        @if (result.artist) {
-                          <span class="artist">{{ result.artist }}</span>
-                        }
-                      </button>
-                    </li>
-                  }
-                </ul>
-              </section>
+          <ul class="results">
+            @for (result of results; track $index) {
+              <li>
+                <button
+                  type="button"
+                  class="result"
+                  data-testid="song-site-result"
+                  (click)="chosen.emit({ sources: result.sources })"
+                >
+                  <span class="names">
+                    <span class="song">{{ result.title }}</span>
+                    @if (result.artist) {
+                      <span class="artist">{{ result.artist }}</span>
+                    }
+                  </span>
+                  <span class="sites">
+                    @for (name of result.siteNames; track name) {
+                      <span class="site" data-testid="song-site-tag">{{
+                        name
+                      }}</span>
+                    }
+                  </span>
+                </button>
+              </li>
             }
-          }
+          </ul>
         }
       </div>
 
@@ -187,19 +192,6 @@ import type {
       color: var(--text-muted);
     }
 
-    .group {
-      margin-block-start: var(--space-3);
-    }
-
-    .site {
-      margin: 0 0 var(--space-1);
-      font-size: var(--text-xs);
-      font-weight: 600;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-
     /* Capped below the viewport, so the panel itself never has to scroll. */
     .answer {
       max-block-size: 55vh;
@@ -209,13 +201,14 @@ import type {
 
     .results {
       list-style: none;
-      margin: 0;
+      margin: var(--space-2) 0 0;
       padding: 0;
     }
 
     .result {
       display: flex;
-      flex-direction: column;
+      align-items: center;
+      gap: var(--space-2);
       inline-size: 100%;
       padding: var(--space-2);
       border: 0;
@@ -232,8 +225,33 @@ import type {
       background: var(--surface-hover, var(--border));
     }
 
+    .names {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      min-inline-size: 0;
+    }
+
     .song {
       font-weight: 500;
+    }
+
+    /* Which sites have the song: a tag each, a merged song carries several. */
+    .sites {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: var(--space-1);
+      max-inline-size: 50%;
+    }
+
+    .site {
+      padding: 0 var(--space-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--text-muted);
+      font-size: var(--text-xs);
+      white-space: nowrap;
     }
 
     .artist {
@@ -247,8 +265,10 @@ export class SongSiteDialog {
   readonly query = input('');
   /** The sites' link hints, for which links can be pasted (Q15). */
   readonly urlHints = input<readonly string[]>([]);
-  /** The last search's answer; null before the first one. */
-  readonly groups = input<readonly SongSiteResultGroup[] | null>(null);
+  /** The last search's one list; null before the first one. */
+  readonly results = input<readonly SongSiteResult[] | null>(null);
+  /** The sites that had no say in it. */
+  readonly notices = input<readonly SongSiteNoticeItem[]>([]);
   readonly failure = input<SongSiteFailureCode | null>(null);
   readonly isBusy = input(false);
 
@@ -267,10 +287,9 @@ export class SongSiteDialog {
   });
 
   protected readonly isNothingFound = computed(() => {
-    const groups = this.groups();
+    const results = this.results();
     return (
-      groups !== null &&
-      groups.every((group) => !group.notice && group.results.length === 0)
+      results !== null && results.length === 0 && this.notices().length === 0
     );
   });
 
@@ -291,10 +310,10 @@ export class SongSiteDialog {
     }
   });
 
-  protected noticeText(group: SongSiteResultGroup): string {
-    return group.notice === 'timeout'
-      ? $localize`:@@songSite.timeout:${group.siteName}:site: took too long to answer.`
-      : $localize`:@@songSite.unavailable:${group.siteName}:site: isn't answering right now.`;
+  protected noticeText(notice: SongSiteNoticeItem): string {
+    return notice.reason === 'timeout'
+      ? $localize`:@@songSite.timeout:${notice.siteName}:site: took too long to answer.`
+      : $localize`:@@songSite.unavailable:${notice.siteName}:site: isn't answering right now.`;
   }
 
   protected submit(): void {

@@ -1,4 +1,4 @@
-// Song site UI contract — plans/import-chord-sheets.md phase 6.
+// Song site UI contract — plans/import-chord-sheets.md phase 6, ADR-0020.
 //
 // The vocabulary the Song site dialog and the Song preview dialog speak.
 // Declared here rather than imported from data-access, which `app/shared` may
@@ -13,23 +13,28 @@ export type SongSiteFailureCode =
   | 'timeout'
   | 'unavailable';
 
-export interface SongSiteResult {
+/** One song on one site, handed back as it came. */
+export interface SongSitePickSource {
+  readonly site: number;
   readonly id: string;
-  readonly title: string;
-  readonly artist: string;
 }
 
-/** One site's results, in the site's own order (plan Q16). */
-export interface SongSiteResultGroup {
-  readonly site: number;
+/** One song in the one list, however many sites have it (ADR-0020). */
+export interface SongSiteResult {
+  readonly title: string;
+  readonly artist: string;
+  /** The sites' names, for the tags on the row. */
+  readonly siteNames: readonly string[];
+  readonly sources: readonly SongSitePickSource[];
+}
+
+/** A site that has no say in this search: it failed or took too long. */
+export interface SongSiteNoticeItem {
   readonly siteName: string;
-  /** Why this site has nothing to show: it failed or took too long. */
-  readonly notice?: 'timeout' | 'unavailable';
-  readonly results: readonly SongSiteResult[];
+  readonly reason: 'timeout' | 'unavailable';
 }
 
 /** A search result the person picked. */
 export interface SongSitePick {
-  readonly site: number;
-  readonly id: string;
+  readonly sources: readonly SongSitePickSource[];
 }

@@ -45,6 +45,13 @@ export interface ImportChoices {
    * front of the name (PRD-INFRASTRUCTURE.md §8). The escape hatch for "I want
    * both versions and I will sort them out myself". */
   readonly isAllNew?: boolean;
+  /**
+   * A record new to this library is created at `now`, not at the time the file
+   * says. For a share link: the song is someone else's, and in the library of
+   * whoever opens it, it was created when they took it. A record that replaces
+   * one already here keeps that one's birthday either way.
+   */
+  readonly isBornOnArrival?: boolean;
   readonly now: number;
   /** Injected so a test can read the ids it will get. */
   readonly newId: () => Uuid;
@@ -161,8 +168,12 @@ export function applyImport(
       id,
       name: `${prefix}${song.name}`,
       // A copy is a new record with its own life (CONTEXT.md §Song); a replace
-      // keeps the original's birthday and admits it just changed.
-      createdAt: action === 'new' ? choices.now : song.createdAt,
+      // keeps the original's birthday and admits it just changed. A first
+      // sighting keeps the file's, unless it is born on arrival.
+      createdAt:
+        action === 'new' || (choices.isBornOnArrival && !isConflict)
+          ? choices.now
+          : song.createdAt,
       updatedAt: choices.now,
       deletedAt: null,
     });
@@ -200,12 +211,15 @@ export function applyImport(
       id: choices.isAllNew ? choices.newId() : book.id,
       name: `${prefix}${book.name}`,
       // A replace keeps the local book's birthday; a first sighting keeps the
-      // file's (it is the same book, just arriving); an all-new copy is born now.
+      // file's (it is the same book, just arriving) unless it is born on arrival;
+      // an all-new copy is born now.
       createdAt: choices.isAllNew
         ? choices.now
         : existing
           ? existing.createdAt
-          : book.createdAt,
+          : choices.isBornOnArrival
+            ? choices.now
+            : book.createdAt,
       updatedAt: choices.now,
       deletedAt: null,
       entries,

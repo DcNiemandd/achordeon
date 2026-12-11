@@ -1,5 +1,5 @@
 ---
-sidebar_position: 20
+sidebar_position: 900
 description: 'What Achordeon counts, what it never sees, and why there is no cookie bar.'
 ---
 
@@ -18,9 +18,10 @@ Every visit, in the docs and in the app, is one request that looks like this:
 GET /count?p=/docs/privacy&r=google.com
 ```
 
-- **p**: which page. Song and songbook ids are stripped out first, so
-  `/songs/<id>` is counted as `/songs/:id` and every library folds into one row.
-  The prefix says whether it was the docs or the app, and which language
+- **p**: which page. Song ids, songbook ids and lobby PINs are stripped out
+  first, so `/songs/<id>` is counted as `/songs/:id` and every library folds into
+  one row. The prefix says whether it was the docs or the app, and which
+  language
 - **r**: the domain that linked you here, never the full address. Our own
   domain counts as nothing, so moving around inside Achordeon reports no source
 
@@ -69,12 +70,12 @@ inside your own library, and something you made is yours to keep to yourself.
 
 The switch is remembered on this device, and it covers the app as well as these
 docs. Turning it back off takes effect immediately. The same switch is in the
-app's [Settings](/settings.mdx#application), and it is the same switch, so set it
+app's [Settings](/settings-account/settings.mdx#application), and it is the same switch, so set it
 in either place.
 
 ## Song sites
 
-Searching a [Song site](/export-import.mdx#song-sites) is the one place the app sends out something you typed. The search goes to Achordeon's server, and the server asks the site:
+Searching a [Song site](/export-import/index.mdx#song-sites) is the one place the app sends out something you typed. The search goes to Achordeon's server, and the server asks the site:
 
 - **The site sees** the words you searched for, or the link you pasted. The request comes from Achordeon's server, not from your device, so the site never sees your IP address
 - **Achordeon keeps**, for ten minutes, a salted hash of your IP address and the time of the search. That is how the server stops one caller from flooding a site with searches. Never the address itself, and never what you searched for. A row is deleted by the first search after its ten minutes are up

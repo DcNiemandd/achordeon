@@ -16,42 +16,52 @@ export interface SongSite {
   readonly urlHint: string;
 }
 
-export interface SongSiteHit {
-  /** The site's id for the song. Opaque: only handed back to `song`. */
+/** One song on one site. Opaque to the app: only handed back to `song`. */
+export interface SongSiteSource {
+  readonly site: number;
   readonly id: string;
+}
+
+/** One song, however many sites have it (ADR-0020). */
+export interface SongSiteHit {
   readonly title: string;
   readonly artist: string;
+  readonly sources: readonly SongSiteSource[];
 }
 
-/** One site's answer to a search, in the site's own order (plan Q16). */
-export interface SongSiteGroup {
+/** A site that has no say in this search: it failed or it took too long. */
+export interface SongSiteNotice {
   readonly site: number;
-  /** Why this site has no results: it failed or it took too long. */
-  readonly groupError?: 'timeout' | 'unavailable';
-  readonly results: readonly SongSiteHit[];
+  readonly reason: 'timeout' | 'unavailable';
 }
 
+/** Every site's answer as one ranked list, the function's order (ADR-0020). */
+export interface SongSiteFound {
+  readonly hits: readonly SongSiteHit[];
+  readonly unavailable: readonly SongSiteNotice[];
+}
+
+/** One way a site writes the song, raw: the app converts it (plan, contract). */
 export interface SongSiteVersion {
-  readonly label: string;
-  readonly text: string;
-}
-
-/** A song as the site writes it, raw: the app converts it (plan, contract). */
-export interface SongSiteSong {
   readonly site: number;
-  readonly title: string;
-  readonly artist: string;
-  /** Every version, when the site has more than one. `text` is the first. */
-  readonly versions?: readonly SongSiteVersion[];
+  /** The site's name for it; '' when the site writes the song one way. */
+  readonly label: string;
   readonly text: string;
   readonly format: 'chordpro' | 'chord-sheet';
   /** The page a person would open, for "from <site>" (plan Q19). */
   readonly url: string;
 }
 
-/** Which song: a search result, or a link someone pasted (plan Q15). */
+/** A song and every version its sources hold; never none. */
+export interface SongSiteSong {
+  readonly title: string;
+  readonly artist: string;
+  readonly versions: readonly SongSiteVersion[];
+}
+
+/** Which song: a search hit's sources, or a link someone pasted (plan Q15). */
 export type SongSiteRef =
-  | { readonly site: number; readonly id: string }
+  | { readonly sources: readonly SongSiteSource[] }
   | { readonly url: string };
 
 /** What went wrong, as the dialog words it (plan Q62). */
@@ -104,8 +114,8 @@ export class SongSiteService {
     return this.call({ action: 'sites' });
   }
 
-  search(q: string): Promise<SongSiteGroup[]> {
-    return this.call({ action: 'search', q });
+  find(q: string): Promise<SongSiteFound> {
+    return this.call({ action: 'find', q });
   }
 
   song(ref: SongSiteRef): Promise<SongSiteSong> {

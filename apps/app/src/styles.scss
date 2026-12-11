@@ -24,10 +24,20 @@
   box-sizing: border-box;
 }
 
+// The app is a fixed frame: every pane scrolls inside its own box, and the page
+// itself never does. Safari on iPad gave the page a scroll anyway, because
+// `100%` of the root can be the viewport measured without its toolbars, taller
+// than what is visible below them, and it rubber-bands a document even when
+// nothing overflows. So the root is the *visible* viewport (`dvh`, with `100%`
+// left for a browser that predates it) and the document does not scroll or
+// bounce at all.
 html,
 body {
   height: 100%;
+  height: 100dvh;
   margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 body {

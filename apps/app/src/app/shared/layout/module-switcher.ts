@@ -13,6 +13,7 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { DialogStack, Icon } from '../../primitives';
 import { ALL_NAV_ITEMS, NAV_ITEMS } from './nav-items';
+import { ListSortMemory } from './list-sort-memory';
 
 /**
  * The mobile nav trigger: a **full-size hamburger with the active module's icon
@@ -81,10 +82,11 @@ import { ALL_NAV_ITEMS, NAV_ITEMS } from './nav-items';
         data-testid="module-nav"
         [attr.aria-label]="navLabel"
       >
-        @for (item of allItems; track item.id) {
+        @for (item of allItems(); track item.id) {
           <a
             class="link"
             [routerLink]="item.route"
+            [queryParams]="item.queryParams"
             [attr.data-testid]="'nav-' + item.id"
             [class.is-active]="item.id === activeItem().id"
             [attr.aria-current]="item.id === activeItem().id ? 'page' : null"
@@ -185,7 +187,15 @@ export class ModuleSwitcher {
   private readonly router = inject(Router);
   private readonly dialogs = inject(DialogStack);
 
-  protected readonly allItems = ALL_NAV_ITEMS;
+  private readonly sortMemory = inject(ListSortMemory);
+
+  /** Each carrying the sort of the list it opens (`ListSortMemory.navParams`). */
+  protected readonly allItems = computed(() =>
+    ALL_NAV_ITEMS.map((item) => ({
+      ...item,
+      queryParams: this.sortMemory.navParams(item.route),
+    })),
+  );
   protected readonly isOpen = signal(false);
   protected readonly navLabel = $localize`:@@nav.label:Modules`;
 

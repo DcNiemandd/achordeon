@@ -76,9 +76,9 @@ export class App {
     // allowed to reach the paper.
     inject(UiStore).connectTheme(() => themes.isDark());
 
-    // The unsynced-leave guard (ADR-0004).
+    // The leave guard (ADR-0004): unsynced work, or typing not saved yet.
     const sync = inject(SyncService);
-    inject(WarnUnsynced).connect(() => sync.hasUnsynced());
+    inject(WarnUnsynced).connect(() => sync.hasWorkAtRisk());
 
     // Which controls wear the Premium marker (PRD-INFRASTRUCTURE.md §10).
     const auth = inject(AuthService);

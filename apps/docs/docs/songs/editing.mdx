@@ -29,20 +29,28 @@ There are action buttons to help you with editing:
 - transpose up / down - transpose all valid chords in the song
 - sharp / flat - raise or lower just the one chord under the cursor
 - undo / redo - history only from current session
-- convert - turns a [chord sheet](/export-import.mdx#chord-sheets) into Achordeon markup: the selection, or the whole song. A third button only reads the chords as German (`H`, `B` for B♭) and writes them in English
+- convert - turns a [chord sheet](/export-import/index.mdx#chord-sheets) into Achordeon markup: the selection, or the whole song. A third button only reads the chords as German (`H`, `B` for B♭) and writes them in English
+- remove chords - takes the chords out and leaves the words: the selection, or the whole song
 
 The transpose and sharp/flat buttons are two different reaches: transpose moves every
 chord in the song at once, while sharp/flat nudge only the chord the cursor is sitting in,
 so they light up only when the caret is inside a chord.
 
-:::note[The chord button has three states]
+Transposing is a rewrite of the text. `[G]` becomes `[G#]` and `[D7/F#]` becomes
+`[D#7/G]` - the root and the `/bass` move by the same interval, and the quality
+between them is carried across exactly as you typed it. The spelling follows the
+direction you pressed: up prefers sharps, down prefers flats, so `A` up is `A#`
+and `B` down is `Bb`.
+
+### The chord button has three states
+
 Pressing it off a chord brackets the selection, or opens an empty `[]` for you to type
 into when nothing is selected. Pressing it with the caret already in a chord makes that
 chord [inline](./syntax.mdx#inline-chords), and pressing it once more takes the brackets
 off again - so three presses come back to where you started.
-:::
 
-:::note[Valid chord]
+### Valid chord
+
 A valid chord is a root + accidental + quality, with an optional `/bass`. Brackets that are not a valid chord are never transposed.
 
 The editor marks them for you with a dotted underline, and hovering explains that the text
@@ -50,9 +58,9 @@ prints exactly as written. It reads every name in a bracket, so the `Gmimi` in
 `[Em Am Gmimi]` is underlined on its own while the two chords beside it are not. It is not
 a warning - `[Solo]` and `[x2]` are meant to be written that way - but it is how you spot a
 chord you mistyped.
-:::
 
-:::note
+### Keyboard shortcuts
+
 Every action here has a keyboard shortcut, i.e. `alt + c` for inserting chord. There are
 two kinds: `alt` + a key acts on the text under the cursor and works while you are
 writing, while a bare key like `n` or `g` then `s` only works where you are not typing.
@@ -60,23 +68,22 @@ Press `?` - or `g` then `h`, which is the same key on every layout - for the lis
 shortcut the screen you are on has. That list is the one to trust, so this page does not
 repeat it. Every button names its own key at the end of its tooltip, and Settings > About
 opens the same list.
+
+:::note[Planned]
+
+Rebinding the shortcuts in settings is planned. The keys are fixed for now.
+
 :::
 
-:::note[Pasting a chord sheet]
+### Pasting a chord sheet
 
 Paste a song copied from a website or a file, and if it looks like a chord sheet, a bar
 over the text offers **Convert**. It is one undo step, so undo brings the paste back.
 **Keep as pasted** leaves it alone, and so does carrying on typing.
 
-:::
-
-:::note[Planned]
-Rebinding the shortcuts in settings is planned. The keys are fixed for now.
-:::
-
 ## Settings
 
-The renderer allows you to customize the output. You can change it [globally](settings.mdx#rendering) or for one song only.
+The renderer allows you to customize the output. You can change it [globally](/settings-account/settings.mdx#rendering) or for one song only.
 
 ## Song actions
 

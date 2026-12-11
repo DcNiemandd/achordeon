@@ -4,6 +4,6 @@
   <g fill="#ffffff">
     <rect x="112" y="144" width="112" height="88" rx="44" />
     <rect x="272" y="144" width="128" height="88" rx="44" />
-    <rect x="112" y="296" width="288" height="88" rx="44" />
+    <rect x="112" y="296" width="288" height="88" rx="44" opacity="0.55" />
   </g>
 </svg>

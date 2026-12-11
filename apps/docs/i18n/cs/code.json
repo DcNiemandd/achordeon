@@ -1,37 +1,4 @@
 {
-  "homepage.cta.readDocs": {
-    "message": "Číst dokumentaci"
-  },
-  "homepage.cta.launchApp": {
-    "message": "Spustit aplikaci →"
-  },
-  "homepage.hero.subtitle": {
-    "message": "Napište si písničky s akordy tam, kde je opravdu hrajete, a přečtěte si je jako čistý zápis, který se vejde na jednu obrazovku. Běží v prohlížeči, nainstaluje se jako aplikace a funguje i offline."
-  },
-  "homepage.feature.write.title": {
-    "message": "Zápis, jak byste si ho načmárali"
-  },
-  "homepage.feature.write.description": {
-    "message": "Napište text a akord dejte do hranatých závorek tam, kde se hraje — vykreslí se přesně nad tou slabikou. K tomu štítky pro sloky a refrény a kousek Markdownu na zbytek. Víc se učit nemusíte."
-  },
-  "homepage.feature.page.title": {
-    "message": "Jedna píseň, jedna strana"
-  },
-  "homepage.feature.page.description": {
-    "message": "Každá píseň se sází tak, aby se vešla na jednu obrazovku nebo stranu a při hraní se nemuselo rolovat — měřítko, sloupce i tvar strany si nastavíte. Transpozice na jedno kliknutí, pak tisk nebo stažení do PDF či PNG."
-  },
-  "homepage.feature.perform.title": {
-    "message": "Všichni na stejné stránce"
-  },
-  "homepage.feature.perform.description": {
-    "message": "Písně si poskládejte do zpěvníků a hrajte je jednu po druhé. Otevřete lobby, sdílejte PIN nebo QR kód a ostatní vás sledují na svých obrazovkách, jak procházíte setem."
-  },
-  "homepage.feature.account.title": {
-    "message": "Vaše, a nejen tady"
-  },
-  "homepage.feature.account.description": {
-    "message": "Vaše knihovna žije ve vašem prohlížeči a nepotřebuje účet. Přihlaste se, když ji chcete mít i jinde — zazálohujte celou do souboru nebo na svůj Google Disk a na dalším stroji ji vraťte zpět."
-  },
   "privacy.stats.label": {
     "message": "Sdílet anonymní statistiky používání"
   },
@@ -43,6 +10,14 @@
   },
   "privacy.stats.state.off": {
     "message": "Vypnuto, pro tento prohlížeč."
+  },
+  "image.dialog.open": {
+    "message": "Zobrazit v plné velikosti",
+    "description": "Tooltip of an image that opens in a full-size view"
+  },
+  "image.dialog.close": {
+    "message": "Zavřít obrázek",
+    "description": "Label of the close button of the full-size image view"
   },
   "songPreview.source": {
     "message": "Zápis",
@@ -378,5 +353,79 @@
   "theme.docs.DocCard.categoryDescription.plurals": {
     "message": "1 položka|{count} položky|{count} položek|{count} položek",
     "description": "The default description for a category card in the generated index about how many items this category includes"
+  },
+  "songChallenge.progress": {
+    "message": "Krok {current} z {total}",
+    "description": "Which step of a multi-step exercise the reader is on"
+  },
+  "songChallenge.correct": {
+    "message": "Správně",
+    "description": "Shown when a step has been solved"
+  },
+  "songChallenge.pending": {
+    "message": "Zatím ne",
+    "description": "Shown while a step is not yet solved"
+  },
+  "songChallenge.next": {
+    "message": "Další",
+    "description": "Button that advances to the next step of an exercise"
+  },
+  "songChallenge.showSolution": {
+    "message": "Zobrazit řešení",
+    "description": "Button that fills the editor with the step answer"
+  },
+  "landing.cta": {
+    "message": "Vyzkoušejte zdarma!"
+  },
+  "landing.preview.alt": {
+    "message": "Editor Achordeonu s písní Amazing Grace v zápisu, vedle vykreslené stránky"
+  },
+  "landing.hero.tagline": {
+    "message": "Přiřaďte akordy k textu, svažte písně do zpěvníků a sdílejte je s přáteli."
+  },
+  "landing.hero.blurb.1": {
+    "message": "Lehká aplikace pro všechny muzikanty, hlavně kytaristy, bez ohledu na úroveň."
+  },
+  "landing.hero.blurb.2": {
+    "message": "Užijte si to, sdílejte a bavte se!"
+  },
+  "landing.guitar.docs": {
+    "message": "Více v dokumentaci"
+  },
+  "landing.steps.title": {
+    "message": "Podívejte se, co Achordeon zvládne ve 4 jednoduchých krocích:"
+  },
+  "landing.step.songs": {
+    "message": "Pište {keyword}, nebo s pomocí AI převeďte svou sbírku do lehkého digitálního světa. Intuitivní formátovací jazyk ji udrží svěží."
+  },
+  "landing.step.songs.keyword": {
+    "message": "písně"
+  },
+  "landing.step.songbooks": {
+    "message": "Uspořádejte písně do {keyword}, vyberte si styl a vytvořte profesionální knihy připravené k exportu do PDF nebo k přímému tisku."
+  },
+  "landing.step.songbooks.keyword": {
+    "message": "zpěvníků"
+  },
+  "landing.step.stage": {
+    "message": "Vystupte na {keyword}, nebo se usaďte u ohně. S kytarou v ruce sdílejte své písně s kýmkoli, kdo se chce přidat k vaší výjimečné chvíli."
+  },
+  "landing.step.stage.keyword": {
+    "message": "pódium"
+  },
+  "landing.step.audience": {
+    "message": "Přidejte se k {keyword}, zpívejte s davem nebo v úzkém kruhu blízkých přátel. Zapomeňte, kdo vás uslyší, a bavte se!"
+  },
+  "landing.step.audience.keyword": {
+    "message": "publiku"
+  },
+  "landing.feedback.1": {
+    "message": "Pomozte nám vylepšit Achordeon svou zpětnou vazbou."
+  },
+  "landing.feedback.2": {
+    "message": "Dejte nám vědět {report}."
+  },
+  "landing.feedback.report": {
+    "message": "nahlášením problému v aplikaci"
   }
 }

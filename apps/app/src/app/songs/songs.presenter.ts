@@ -36,7 +36,12 @@ import {
   type DownloadChoice,
   type DownloadProgress,
 } from '../shared/transfer';
-import { ListScrollMemory, ReturnUrl, UiStore } from '../shared/layout';
+import {
+  ListScrollMemory,
+  ListSortMemory,
+  ReturnUrl,
+  UiStore,
+} from '../shared/layout';
 import { NEW_SONG_CONTENT } from './new-song';
 
 /** The name a song is born with, before the user has said what it is. */
@@ -89,6 +94,7 @@ export class SongsPresenter {
   private readonly route = inject(ActivatedRoute);
   private readonly returnUrl = inject(ReturnUrl);
   private readonly listScroll = inject(ListScrollMemory);
+  private readonly sortMemory = inject(ListSortMemory);
   /** The dark page — device-local shell state, never a render setting, so it
    * reaches the renderer as `RenderOpts.dark` and nothing else (see
    * `UiStore.isSongDark`). Pane B's frame reads the same signal. */
@@ -256,13 +262,17 @@ export class SongsPresenter {
   /** `dir` rides in the URL only once the user has overridden the axis's natural
    * direction — `null` drops the param, so the default speaks again. */
   setSort(change: SortChange): void {
-    this.navigate({ sort: change.key, dir: change.dir ?? null });
+    const params = { sort: change.key, dir: change.dir ?? null };
+    this.sortMemory.save('songs', params);
+    this.navigate(params);
   }
 
   /** `?fav=1` rides in the URL like the sort, so a reload and a shared link
    * land on the list you were actually looking at (§7). */
   setFavoritesFirst(isFirst: boolean): void {
-    this.navigate({ fav: isFirst ? '1' : null });
+    const params = { fav: isFirst ? '1' : null };
+    this.sortMemory.save('songs', params);
+    this.navigate(params);
   }
 
   /**

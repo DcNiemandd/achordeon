@@ -34,6 +34,8 @@ export { ModuleSwitcher } from './module-switcher';
 export { ReturnUrl } from './return-url';
 export { ListScrollMemory } from './list-scroll-memory';
 export type { ListScope } from './list-scroll-memory';
+export { ListSortMemory, restoreListSort } from './list-sort-memory';
+export type { SortScope } from './list-sort-memory';
 export { Rail } from './rail';
 export { ScreenShape } from './screen-shape';
 export { Shell } from './shell';

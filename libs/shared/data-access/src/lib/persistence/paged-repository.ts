@@ -36,19 +36,21 @@ export class PagedRepository<T extends BaseRecord> {
    * call into SyncService, so persistence still knows nothing of sync — same one-
    * way shape as `SettingsStore.onSaved`. Returns an unsubscribe.
    *
+   * It is told the ids written, so other tabs can hear which rows changed.
+   *
    * Not fired by SyncService's own pull-apply: that writes the Dexie table
    * directly, past this boundary, so reflecting the cloud in never counts as a
    * fresh local change.
    */
-  onSaved(listener: () => void): () => void {
+  onSaved(listener: (ids: readonly Uuid[]) => void): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   }
 
-  private readonly listeners = new Set<() => void>();
+  private readonly listeners = new Set<(ids: readonly Uuid[]) => void>();
 
-  private notifySaved(): void {
-    for (const listener of this.listeners) listener();
+  private notifySaved(ids: readonly Uuid[]): void {
+    for (const listener of this.listeners) listener(ids);
   }
 
   async page(query: PageQuery): Promise<Page<T>> {
@@ -61,17 +63,17 @@ export class PagedRepository<T extends BaseRecord> {
 
   async put(record: T): Promise<void> {
     await this.source.put(record);
-    this.notifySaved();
+    this.notifySaved([record.id]);
   }
 
   async bulkPut(records: T[]): Promise<void> {
     await this.source.bulkPut(records);
-    this.notifySaved();
+    this.notifySaved(records.map((r) => r.id));
   }
 
   async softDelete(id: Uuid, at: number): Promise<void> {
     await this.source.softDelete(id, at);
-    this.notifySaved();
+    this.notifySaved([id]);
   }
 
   /** Every row incl. tombstones — the snapshot/sync view, not a list view. */

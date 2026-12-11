@@ -1,5 +1,5 @@
 ---
-sidebar_position: 20
+sidebar_position: 900
 description: 'Co Achordeon počítá, co nikdy nevidí, a proč tu není žádná lišta se souhlasem s cookies.'
 ---
 
@@ -17,7 +17,7 @@ Každá návštěva, v dokumentaci i v aplikaci, je jeden požadavek, který vyp
 GET /count?p=/docs/privacy&r=google.com
 ```
 
-- **p**: která stránka. ID písní a zpěvníků se nejdřív odstraní, takže `/songs/<id>` se počítá jako `/songs/:id` a každá knihovna se složí do jednoho řádku. Předpona říká, zda šlo o dokumentaci nebo aplikaci, a v jakém jazyce
+- **p**: která stránka. ID písní, ID zpěvníků a PIN lobby se nejdřív odstraní, takže `/songs/<id>` se počítá jako `/songs/:id` a každá knihovna se složí do jednoho řádku. Předpona říká, zda šlo o dokumentaci nebo aplikaci, a v jakém jazyce
 - **r**: doména, která vás sem odkázala, nikdy ne celá adresa. Naše vlastní doména se počítá jako nic, takže pohyb uvnitř Achordeonu žádný zdroj nehlásí
 
 To je celý požadavek a nespouští se kvůli němu žádný skript: odpovědí je obrázek 1×1.
@@ -65,12 +65,12 @@ sebe.
 <StatsToggle />
 
 Přepínač se pamatuje v tomto zařízení a pokrývá aplikaci i tuto dokumentaci. Vypnutí
-zpět má okamžitý účinek. Tentýž přepínač je v [Nastavení](/settings.mdx#aplikace)
+zpět má okamžitý účinek. Tentýž přepínač je v [Nastavení](/settings-account/settings.mdx#aplikace)
 aplikace a je to týž přepínač, nastavte jej na kterémkoli místě.
 
 ## Zpěvníkové weby
 
-Hledání na [zpěvníkovém webu](/export-import.mdx#zpěvníkové-weby) je jediné
+Hledání na [zpěvníkovém webu](/export-import/index.mdx#zpěvníkové-weby) je jediné
 místo, kde aplikace posílá ven něco, co jste napsali. Hledání jde na server
 Achordeonu a server se zeptá webu:
 

@@ -507,8 +507,10 @@ import { SongbookDetailPresenter } from './songbook-detail.presenter';
            **Edit** steps through to the song's own editor, **Close** takes the
            dialog down; the header X is the same Close by another route. -->
       @if (presenter.previewSong()) {
+        <!-- As big as it can be while still a dialog — the same size the song
+             site's preview takes, so a song reads the same in both. -->
         <app-dialog
-          size="large"
+          size="max"
           [title]="presenter.previewName()"
           data-testid="song-preview-dialog"
           (closed)="presenter.closePreview()"

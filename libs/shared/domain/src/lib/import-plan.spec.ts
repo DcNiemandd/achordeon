@@ -122,6 +122,23 @@ describe('applyImport — songs', () => {
     expect(write.songs.map((s) => s.id)).toEqual(['new-1', 'song-2']);
   });
 
+  it('born on arrival: a song new to the library is created now', () => {
+    const write = applyImport(
+      planImport(data(), []),
+      choices({ isBornOnArrival: true }),
+    );
+    expect(write.songs[0].id).toBe('song-1');
+    expect(write.songs[0].createdAt).toBe(NOW);
+  });
+
+  it('born on arrival: a replaced song keeps its birthday', () => {
+    const write = applyImport(
+      planImport(data(), [song({ name: 'mine' })]),
+      choices({ isBornOnArrival: true, resolution: 'replace' }),
+    );
+    expect(write.songs[0].createdAt).toBe(1);
+  });
+
   it('all-as-new copies everything and dates the names, collision or not', () => {
     const write = applyImport(
       planImport(data({ songs: [song(), song({ id: 'song-2' })] }), []),
@@ -147,6 +164,26 @@ describe('applyImport — songbooks', () => {
     });
     expect(write.songbooks[0].id).toBe('book-1');
     expect(write.songbooks[0].createdAt).toBe(1);
+  });
+
+  it('born on arrival: a book new to the library is created now', () => {
+    const write = applyImport(
+      planImport(data({ songbooks: [book()] }), [song()]),
+      choices({ isBornOnArrival: true }),
+    );
+    expect(write.songbooks[0].createdAt).toBe(NOW);
+  });
+
+  it('born on arrival: a book replacing one here keeps the local birthday', () => {
+    const write = applyImport(
+      planImport(
+        data({ songbooks: [book({ name: 'Renamed' })] }),
+        [song()],
+        [book({ createdAt: 42 })],
+      ),
+      choices({ isBornOnArrival: true }),
+    );
+    expect(write.songbooks[0].createdAt).toBe(42);
   });
 
   it('skips a book already here unchanged, so a reimport is a no-op', () => {

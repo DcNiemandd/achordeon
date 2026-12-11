@@ -1,4 +1,4 @@
-import { cycleChordAt } from './chord-edit';
+import { cycleChordAt, removeChords } from './chord-edit';
 
 describe('cycleChordAt — the Chord button’s second and third states', () => {
   it('doubles the brackets of the chord the caret is in', () => {
@@ -37,5 +37,49 @@ describe('cycleChordAt — the Chord button’s second and third states', () => 
     expect(cycleChordAt('[C]', 3)).toBeNull(); // past the ] — no longer inside
     expect(cycleChordAt('a\\[C]b', 4)).toBeNull(); // an escaped bracket is text
     expect(cycleChordAt('[C', 2)).toBeNull(); // unterminated
+  });
+});
+
+describe('removeChords — the words without their chords', () => {
+  it('takes every bracket out and joins the word it split', () => {
+    expect(removeChords('tr[C]ade [G]words[Am]')).toBe('trade words');
+  });
+
+  it('takes an inline group out with both its brackets', () => {
+    expect(removeChords('la [[C G]] la')).toBe('la la');
+  });
+
+  it('takes annotations out too, they sit where the chords do', () => {
+    expect(removeChords('[Solo]la [x2]')).toBe('la');
+  });
+
+  it('leaves one space where a chord stood between two words', () => {
+    expect(removeChords('a [C] b [D]  c')).toBe('a b  c');
+  });
+
+  it('drops a line that held only chords', () => {
+    expect(removeChords('one\n[C] [G]\ntwo\n')).toBe('one\ntwo\n');
+  });
+
+  it('keeps a blank line, which is a block boundary', () => {
+    expect(removeChords('[C]one\n\ntwo')).toBe('one\n\ntwo');
+  });
+
+  it('keeps a label, and takes the chords after it', () => {
+    expect(removeChords('Intro: [C] [G]\nR: [C]la')).toBe('Intro:\nR: la');
+  });
+
+  it('touches no title, no escaped bracket and no unterminated one', () => {
+    expect(removeChords('* Title [C]\n\\[C] and [C')).toBe(
+      '* Title [C]\n\\[C] and [C',
+    );
+  });
+
+  it('reads an unterminated double bracket as a literal one before a chord', () => {
+    expect(removeChords('[[C]la')).toBe('[la');
+  });
+
+  it('keeps the indent of a line', () => {
+    expect(removeChords('  [C]la')).toBe('  la');
   });
 });

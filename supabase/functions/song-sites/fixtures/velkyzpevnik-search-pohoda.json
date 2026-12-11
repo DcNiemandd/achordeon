@@ -1,0 +1,51 @@
+[
+  { "type": "interpret", "name": "Pohoda", "url": "/pohoda" },
+  {
+    "type": "song",
+    "name": "Pohoda",
+    "interpret": "Samson, Jaroslav Lenk",
+    "url": "/samson-jaroslav-lenk/pohoda"
+  },
+  {
+    "type": "song",
+    "name": "Pohoda",
+    "interpret": "Kabát",
+    "url": "/kabat/pohoda"
+  },
+  {
+    "type": "song",
+    "name": "Nám stačí pohoda",
+    "interpret": "Žbirka, Miroslav",
+    "url": "/zbirka-miroslav/nam-staci-pohoda"
+  },
+  {
+    "type": "song",
+    "name": "Pohoda - Srozumitelněji",
+    "interpret": "Kabát",
+    "url": "/kabat/pohoda-srozumitelneji"
+  },
+  {
+    "type": "song",
+    "name": "Pohoda",
+    "interpret": "Radek Čihák",
+    "url": "/radek-cihak/pohoda"
+  },
+  {
+    "type": "song",
+    "name": "bože to je pohoda",
+    "interpret": "Jiří Bureš",
+    "url": "/jiri-bures/boze-to-je-pohoda"
+  },
+  {
+    "type": "song",
+    "name": "Letní pohoda",
+    "interpret": "Mistr",
+    "url": "/mistr/letni-pohoda"
+  },
+  {
+    "type": "song",
+    "name": "Sovětská pohoda",
+    "interpret": "Vráťa Hošek",
+    "url": "/vrata-hosek/sovetska-pohoda"
+  }
+]

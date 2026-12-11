@@ -11,6 +11,7 @@
 // change; "the rail is gone on a phone" is not.
 
 import { expect, test } from '@playwright/test';
+import { withStarterLibrary } from './starter-library';
 
 const COMPACT = { width: 390, height: 844 };
 const ROOMY = { width: 1440, height: 900 };
@@ -139,6 +140,22 @@ test.describe('document title', () => {
 
 // Fullscreen mode is in stage.spec.ts: the one place it is offered without a
 // lobby to join (the audience shows its button only once joined).
+
+test.describe('audience PIN prompt', () => {
+  test('the audience PIN prompt keeps the normal frame and offers no controls', async ({
+    page,
+  }) => {
+    await page.setViewportSize(ROOMY);
+    await page.goto('audience');
+
+    // The route is not the act. Nothing is being watched yet, so the prompt is
+    // chromeless by design — no bar, and nothing to go fullscreen for. The rail
+    // stays, because this is still the app.
+    await expect(page.getByTestId('rail')).toBeVisible();
+    await expect(page.getByTestId('audience-page-bar')).toHaveCount(0);
+    await expect(page.getByTestId('audience-fullscreen')).toHaveCount(0);
+  });
+});
 
 test.describe('split pane', () => {
   test('a dragged ratio survives a reload', async ({ page }) => {

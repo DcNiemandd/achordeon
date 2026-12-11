@@ -1,7 +1,13 @@
 // Songbook detail presenter — Epic 6 ▸ subtasks 2–6
 // Spec: CONTEXT.md §Songbook, §Song explorer; PRD-UI-SHELL.md §3, §4
 
-import { Injectable, computed, inject, signal } from '@angular/core';
+import {
+  DestroyRef,
+  Injectable,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
   DEFAULT_SORT_DIR,
@@ -15,6 +21,7 @@ import {
   SongStore,
   SongbookStore,
   SyncService,
+  type PulledRows,
 } from '@achordeon/shared/data-access';
 import {
   foldForSearch,
@@ -25,7 +32,7 @@ import {
   type SongbookPrint,
   type Uuid,
 } from '@achordeon/shared/domain';
-import { ReturnUrl, UiStore } from '../shared/layout';
+import { ListSortMemory, ReturnUrl, UiStore } from '../shared/layout';
 import { SongbookViewMemory } from './songbook-view-memory';
 import {
   RowSelection,
@@ -85,6 +92,7 @@ export class SongbookDetailPresenter {
   private readonly viewMemory = inject(SongbookViewMemory);
   private readonly print = inject(PrintOptionsStore);
   private readonly router = inject(Router);
+  private readonly sortMemory = inject(ListSortMemory);
 
   /** What the download dialog opens on: the device's last-used paper (#3)
    * composed with this book's own print structure, so its title page / summary /
@@ -94,6 +102,37 @@ export class SongbookDetailPresenter {
   );
 
   private readonly route = inject(ActivatedRoute);
+
+  constructor() {
+    // A pull can bring another device's version of the open book, or of songs
+    // in it. The book is this page's own copy, and every edit here writes that
+    // copy back whole with a fresh timestamp, so it has to be re-read first:
+    // otherwise the next rename or reorder undid the other device's work.
+    const stop = this.sync.onPulled((rows) => void this.takePulled(rows));
+    inject(DestroyRef).onDestroy(stop);
+  }
+
+  private async takePulled(rows: PulledRows): Promise<void> {
+    const id = this._id();
+    if (id && rows.songbooks.includes(id)) {
+      const stored = await this.books.byId(id);
+      const mine = this._book();
+      if (stored && mine && stored.updatedAt > mine.updatedAt) {
+        this._book.set(stored);
+        this._isFound.set(stored.deletedAt === null);
+      }
+    }
+    // Songs the book shows by name: read the pulled ones again, in place.
+    const stale = rows.songs.filter((songId) => this._songsById().has(songId));
+    if (stale.length > 0) {
+      const fresh = await Promise.all(stale.map((s) => this.songs.byId(s)));
+      const next = new Map(this._songsById());
+      for (const song of fresh) if (song) next.set(song.id, song);
+      this._songsById.set(next);
+    }
+    // And any slot the new version added.
+    await this.hydrate();
+  }
 
   /** The book being built, or null for the virtual one (and while loading). */
   private readonly _book = signal<Songbook | null>(null);
@@ -248,12 +287,17 @@ export class SongbookDetailPresenter {
     this.navigate({ q: query || null });
   }
 
+  /** Remembered for every book's library pane (see `ListSortMemory`). */
   setSort(change: SortChange): void {
-    this.navigate({ sort: change.key, dir: change.dir ?? null });
+    const params = { sort: change.key, dir: change.dir ?? null };
+    this.sortMemory.save('songbookLibrary', params);
+    this.navigate(params);
   }
 
   setFavoritesFirst(isFirst: boolean): void {
-    this.navigate({ fav: isFirst ? '1' : null });
+    const params = { fav: isFirst ? '1' : null };
+    this.sortMemory.save('songbookLibrary', params);
+    this.navigate(params);
   }
 
   /** The row body: pick exactly this song, and make it the current one — so a

@@ -1,5 +1,5 @@
 ---
-sidebar_position: 99
+sidebar_position: 1100
 description: 'Co se v které verzi Achordeonu změnilo — nové funkce, opravy a drobnosti.'
 ---
 
@@ -8,15 +8,67 @@ description: 'Co se v které verzi Achordeonu změnilo — nové funkce, opravy 
 Achordeon se aktualizuje na pozadí a dá vám vědět, když čeká nová verze - tahle
 stránka říká, do čeho byste se načítali.
 
+## 12. 11. 2026
+
+### Nové návody
+
+Ke každé věci, na kterou je Achordeon, teď existuje stránka, která vás jí provede
+od začátku do konce. Většina jsou průvodci krok za krokem se snímky ze skutečné
+aplikace. Napsat první píseň je interaktivní a vaši práci průběžně opravuje.
+[Návody](/tutorials/index.mdx)
+
+### Nový vzhled dokumentace
+
+Nová úvodní stránka ukazuje ve čtyřech krocích, co Achordeon umí, vedle nich
+aplikaci a kytaru, která vás zavede do dokumentace. Dokumentace má písmo Exo,
+obrázky jsou na středu a problém, na který tu narazíte, nahlásíte rovnou
+v aplikaci. [Úvod](/)
+
+### Nové funkce
+
+- **Zbytek dokumentace to dohnal** - export a import, zpěvníky, vykreslování,
+  knihovna fontů, účet i data účtu říkají, co aplikace opravdu dělá.
+  [Dokumentace](/intro.mdx)
+- **Nový zpěvníkový web, velkyzpevnik.cz** - hledá se spolu s plnyzpevnik.cz.
+  [Zpěvníkové weby](/export-import/index.mdx#zpěvníkové-weby)
+- **Výsledky ze zpěvníkových webů v jednom seznamu** - nejlepší shody nahoře,
+  u každé weby, které ji mají. Píseň nalezená na více webech je v seznamu jednou
+  a v náhledu jsou její verze ze všech.
+  [Zpěvníkové weby](/export-import/index.mdx#zpěvníkové-weby)
+- **Odstranění akordů z výběru, nebo z celé písně.**
+- **Esc a Zpět vystoupí z hledání na zpěvníkových webech.**
+
+### Opravy
+
+- **Offline zůstanete přihlášení** - aplikace otevřená bez připojení skryla vaše
+  písně, dokud se nepřipojila. Teď je máte k úpravám jako vždy.
+- **Editor uloží, když zavřete panel** - ne až když ho prohlížeč nejdřív skryje.
+- **Divák v publiku dostane lištu i na počítači** - na telefonu byla, na široké
+  obrazovce chyběla.
+- **Sdílený odkaz řekne, že je to Achordeon** - náhledová karta byla prázdná.
+- **Import zpěvníku řekne, co udělá**, ještě než ho potvrdíte.
+- **Ovládací prvek v nastavení vyplní svůj řádek**, dlouhý dialog roluje uvnitř
+  a hledání v souhrnu publika zůstane ve svém panelu.
+- **Oblíbená píseň už při odchodu nehlásí neuložené změny.**
+- **PDF se na iPadu stáhne** - ukládala se místo něj webová stránka.
+- **Aplikace na iPadu už neroluje.**
+- **Nabídka Další u publika zůstane na obrazovce telefonu.**
+- **Zkratky s Alt fungují s oběma klávesami Alt.**
+- **Píseň otevřená z odkazu má datum svého importu.**
+- **Otevření nastavení zpěvníku ho vybere**, takže ho náhled ukáže.
+- **Náhled písně ve zpěvníku dostane plnou velikost dialogu.**
+- **Akordy se nepřekrývají** - příliš blízký se posune doprava, mezeru za předchozí.
+- **Synchronizace už neztrácí ani nepřepisuje úpravy** mezi vašimi zařízeními.
+
 ## 11. 11. 2026
 
 ### Písně odjinud
 
 - **Hledání na zpěvníkových webech** - najděte píseň podle názvu, interpreta nebo
-  odkazu a naimportujte ji. [Zpěvníkové weby](/export-import.mdx#zpěvníkové-weby)
+  odkazu a naimportujte ji. [Zpěvníkové weby](/export-import/index.mdx#zpěvníkové-weby)
 - **Import dalších formátů** - ChordPro a texty s akordy (`.cho`, `.pro`, `.txt`),
   a stažení písní jako ChordPro.
-  [Texty s akordy](/export-import.mdx#texty-s-akordy)
+  [Texty s akordy](/export-import/index.mdx#texty-s-akordy)
 - **Převod do syntaxe Achordeonu** - vložte text s akordy do editoru a převeďte
   ho, nebo přepište německé akordy na anglické.
   [Akce editoru](/songs/editing.mdx#akce-editoru)
@@ -65,17 +117,17 @@ písem** je místo, kde je přidáte: najděte si písmo v Google Fonts podle n�
 aplikaci soubor `.ttf`, nebo vložte odkaz. Písmo se **jednou stáhne a zůstane v
 zařízení**, takže funguje offline a do PDF přijde jako opravdový text. Jeden soubor je
 jeden řez a řez, který nikdy nepřidáte, se půjčí z jiného písma - Nastavení řekne
-z kterého a nechá vás to změnit. [Knihovna písem](/settings.mdx#knihovna-písem)
+z kterého a nechá vás to změnit. [Knihovna písem](/settings-account/settings.mdx#knihovna-písem)
 
 ### Nové funkce
 
 - **Písmo řekne, kolik má řezů** - dřív, než ho přidáte, i potom. Většina rodin na
   Google Fonts vychází jako jeden variabilní soubor, který se tiskne v jediné
   tloušťce, takže písmo nabízené s devíti se přidá jako jedno.
-  [Knihovna písem](/settings.mdx#knihovna-písem)
+  [Knihovna písem](/settings-account/settings.mdx#knihovna-písem)
 - **Výběr písma řekne, co rodině chybí** - „2 ze 4 řezů“ u písma pro píseň, a nic
   u téhož písma ve výběru pro nadpis, kterému stačí dva.
-  [Vykreslování](/settings.mdx#vykreslování)
+  [Vykreslování](/settings-account/settings.mdx#vykreslování)
 
 ### Změny
 
@@ -83,7 +135,7 @@ z kterého a nechá vás to změnit. [Knihovna písem](/settings.mdx#knihovna-p�
   řečtinu a vietnamštinu, víc než polovinu toho, co si každá instalace stáhne, než
   vůbec něco ukáže. Jsou oříznutá na latinku, takže píseň psaná rusky nebo řecky
   vytiskne prázdné rámečky - přidejte písmo, které ta písmena má, a vytisknou se.
-  [Knihovna písem](/settings.mdx#knihovna-písem)
+  [Knihovna písem](/settings-account/settings.mdx#knihovna-písem)
 
 ### Opravy
 
@@ -103,7 +155,7 @@ z kterého a nechá vás to změnit. [Knihovna písem](/settings.mdx#knihovna-p�
   odděluje sloku od refrénu. Zmenšit ji je často to, co dlouhou píseň dostane na
   jednu stranu, protože s měřítkem na Auto se místo, které uberete, vrátí jako větší
   text. Zpěvník ji může nastavit jednou pro všechny své písně.
-  [Vykreslování](/settings.mdx#vykreslování)
+  [Vykreslování](/settings-account/settings.mdx#vykreslování)
 
 ### Opravy
 
@@ -123,7 +175,7 @@ vypadat, a hotová dovednost, která ho naučí značkování písničky a nech�
 si práci dřív, než písničku vůbec uvidíte, ve třech vydáních: jedno pro Clauda, jedno
 pro Custom GPT, jeden soubor k vložení do Gemu. Zpátky přijde soubor k importu nebo
 odkaz k otevření.
-[Psaní písničky s asistentem s AI](/export-import.mdx#psaní-písničky-s-asistentem-s-ai)
+[Psaní písničky s asistentem s AI](/export-import/index.mdx#psaní-písničky-s-asistentem-s-ai)
 
 ### Achordeon z klávesnice
 
@@ -143,23 +195,23 @@ bublinové nápovědy a stejný seznam otevřete i v Nastavení > O aplikaci.
   Písnička cestuje uvnitř odkazu, takže se nic nenahrává a při otevření se nic
   nestahuje - funguje na zařízení bez připojení, v kartě prohlížeče i v nainstalované
   aplikaci. Výběr, který je na odkaz příliš dlouhý, to řekne a pošle vás místo něj
-  k souboru. [Sdílení písničky odkazem](/export-import.mdx#sdílení-písničky-odkazem)
+  k souboru. [Sdílení písničky odkazem](/export-import/index.mdx#sdílení-písničky-odkazem)
 - **Puštění souboru na stránku** - soubor Achordeonu puštěný kamkoli na Achordeon se
   naimportuje, není co hledat za tlačítko ani na jaké stránce být první. Několik
   souborů naráz se nabídne jeden po druhém a odmítnutí jednoho nezruší ostatní.
-  [Import](/export-import.mdx#import)
+  [Import](/export-import/index.mdx#import)
 - **Vlastní soubor** - export se píše jako `.achordeon`, ne jako `.json`, takže je to
   soubor Achordeonu, a ne další `.json` mezi vašimi staženými. Tam, kde je Achordeon
   nainstalovaný a systém to nabídne, ho otevřete ze svých souborů a přistanete
   v aplikaci. Soubory už vyvezené jako `.json` se pořád importují a výběr souboru bere
-  obojí. [Import](/export-import.mdx#import)
+  obojí. [Import](/export-import/index.mdx#import)
 
 ### Změny
 
 - **Náhled řekne, co nepřečetl** - import teď pojmenuje písně, kterým Achordeon
   nerozumí, ještě než se cokoli zapíše. Dřív se díval jen na to, které písně
   přicházejí, a nikdy na to, co je v nich napsáno, takže špatně dopadlou píseň jste
-  našli až potom na stránce. [Import](/export-import.mdx#import)
+  našli až potom na stránce. [Import](/export-import/index.mdx#import)
 - **Odkaz na publikum říká, že se kopíruje** - odkaz ve **Spravovat publikum** byl
   podtržený jako něco, co se má otevřít, a otevřít ho na zařízení, na kterém hrajete,
   je to poslední, co chcete. Nese teď značku kopírování, čte se jako políčko, a ne
@@ -183,11 +235,11 @@ bublinové nápovědy a stejný seznam otevřete i v Nastavení > O aplikaci.
   pořád tiskla s `H`, takže zpěvník poskládaný ze dvou zdrojů ukazoval `H` vedle `Bb`.
   Angličtina teď tiskne `H` jako `B` a `Hb` jako `Bb`, takže obě nastavení dostanou
   smíchanou píseň ven v jedné řeči. Text vaší písně zůstává tak, jak jste ho napsali,
-  jako vždy. [Vykreslování](/settings.mdx#vykreslování)
+  jako vždy. [Vykreslování](/settings-account/settings.mdx#vykreslování)
 - **Stahování ve Firefoxu na Androidu** - PDF stažené z nainstalované aplikace
   otevřelo prázdnou obrazovku místo toho, aby se uložilo. Soubor se teď předává jako
   stahování, a ne jako něco, co může prohlížeč také otevřít.
-  [Stažení](/export-import.mdx#stažení)
+  [Stažení](/export-import/index.mdx#stažení)
 - **Odkaz na dokumentaci vede rovnou tam** - odkaz na dokumentaci v Nastavení vedl
   přes přesměrování, které cestou bliklo prázdnou stránkou. Dokumentace se teď otevře
   na své úvodní stránce v jednom kroku a starší odkazy pořád dorazí.
@@ -212,7 +264,7 @@ bublinové nápovědy a stejný seznam otevřete i v Nastavení > O aplikaci.
   [Písně](/songs/index.mdx#seznam)
 - **Soubor říká, odkud přišel** - soubor Achordeonu teď nese na prvním řádku adresu
   aplikace. Nikdo ji nečte, je to pro toho, kdo soubor za rok najde na disku.
-  [Export](/export-import.mdx#export)
+  [Export](/export-import/index.mdx#export)
 
 ### Opravy
 
@@ -225,7 +277,7 @@ bublinové nápovědy a stejný seznam otevřete i v Nastavení > O aplikaci.
   jako aplikace otevřelo prázdnou kartu místo toho, aby soubor uložilo, a na Androidu
   se nestalo vůbec nic: prohlížeč bere PDF jako něco k otevření, ne jako něco
   k uložení, a nainstalovaná aplikace nemá kartu, ve které by ho otevřela. Ukládá se.
-  [Stažení](/export-import.mdx#stažení)
+  [Stažení](/export-import/index.mdx#stažení)
 
 ## 4. 8. 2026
 
@@ -239,7 +291,7 @@ bublinové nápovědy a stejný seznam otevřete i v Nastavení > O aplikaci.
   [Pódium a publikum](/stage-audience/index.mdx)
 - **Podle této obrazovky, na šířku** - nový přednastavený poměr stran, který zapíše
   tvar vaší obrazovky položený na bok - pro chvíle, kdy je zařízení zamčené na výšku
-  a otočit s ním nic nezmění. [Vykreslování](/settings.mdx#vykreslování)
+  a otočit s ním nic nezmění. [Vykreslování](/settings-account/settings.mdx#vykreslování)
 - **Transponování při vystoupení** - zahrajte píseň v jiné tónině, aniž byste ji
   změnili. V nabídce při vystoupení přibyl řádek **Transponovat**, na počítači je
   ovládání rovnou v liště. Publikum má vlastní, takže divák s kapodastrem není

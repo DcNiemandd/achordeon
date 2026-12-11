@@ -153,7 +153,11 @@ import { DialogStack } from './dialog-stack';
       background: var(--surface-overlay);
       box-shadow: var(--shadow-2);
       pointer-events: auto;
-      overflow: auto;
+      /* The panel clips; the body inside it scrolls. Scrolling the PANEL took
+         the title bar and the actions down with the content — on a dialog tall
+         enough to need it (the shortcuts sheet, any dialog on a short viewport)
+         you lost the close button as soon as you moved. */
+      overflow: hidden;
     }
 
     /* A panel shaped like the page it frames — for content that IS the point
@@ -172,12 +176,19 @@ import { DialogStack } from './dialog-stack';
       );
     }
 
-    :host(.size-large) .body {
-      flex: 1;
-      min-block-size: 0;
+    /* The large sheet, as big as it can be while still reading as a dialog:
+       no height cap, only a margin of scrim all round, and the width still
+       the A4 fraction of the height. */
+    :host(.size-max) .panel {
+      block-size: calc(100% - 2 * var(--space-6));
+      inline-size: min(
+        calc((100vh - 2 * var(--space-6)) * 210 / 297),
+        calc(100% - 2 * var(--space-6))
+      );
     }
 
     .head {
+      flex: none;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -190,12 +201,23 @@ import { DialogStack } from './dialog-stack';
       font-weight: 500;
     }
 
+    /* The only scroller. min-block-size: 0 because a flex item's floor is its
+       own content — without it the body grows and the clip above eats the
+       overflow instead of scrolling it. One rule covers both sizes: at "default"
+       the panel is auto-height (capped by max-block-size), so there is no free
+       space to grow into and the basis stands; at "large" the panel's height is
+       set, and the body takes what the header and footer leave. */
     .body {
+      flex: 1 1 auto;
+      min-block-size: 0;
+      overflow: auto;
+      scrollbar-gutter: stable;
       font-size: var(--text-sm);
       color: var(--text);
     }
 
     .foot {
+      flex: none;
       display: flex;
       justify-content: flex-end;
       gap: var(--space-2);
@@ -223,12 +245,21 @@ export class Dialog {
   readonly title = input.required<string>();
   readonly mode = input<'viewport' | 'container'>('viewport');
   /** `default` is a form's width (520px); `large` is for content that is the
-   * point rather than a sidebar to it — the song preview's render. */
-  readonly size = input<'default' | 'large'>('default');
+   * point rather than a sidebar to it — the song preview's render; `max` is
+   * that sheet as big as the window allows, for a render to read before it is
+   * kept. */
+  readonly size = input<'default' | 'large' | 'max'>('default');
+
+  /** Esc means a step back rather than close: for a dialog that replaced
+   * another, which Esc should return to. The close button still closes. */
+  readonly isEscapeBack = input(false);
 
   /** Esc, the close button, or the scrim. The caller decides what that means —
    * a dialog does not get to unmount itself. */
   readonly closed = output<void>();
+
+  /** Esc, when `isEscapeBack`. */
+  readonly back = output<void>();
 
   protected readonly isModal = computed(() => this.mode() === 'viewport');
   protected readonly closeLabel = $localize`:@@dialog.close:Close`;
@@ -249,7 +280,8 @@ export class Dialog {
    */
   protected onEscape(event: Event): void {
     event.stopPropagation();
-    this.closed.emit();
+    if (this.isEscapeBack()) this.back.emit();
+    else this.closed.emit();
   }
 
   /**

@@ -35,7 +35,11 @@ import {
 import { DownloadDialog } from '../shared/transfer';
 import { SongRender } from '../shared/song-render';
 import { SongEditor } from './editor/song-editor';
-import { ChordTheory, germanChordsToEnglish } from '@achordeon/shared/domain';
+import {
+  ChordTheory,
+  germanChordsToEnglish,
+  removeChords,
+} from '@achordeon/shared/domain';
 import { ConvertBar } from './editor/convert-bar';
 import { convertText } from './editor/convert-text';
 import { SNIPPETS } from './editor/snippets';
@@ -492,6 +496,8 @@ export class SongEditorPage {
   protected readonly convertGroupLabel = $localize`:@@editor.convertGroup:Convert`;
   protected readonly convertSelectionLabel = $localize`:@@editor.convertSelection:Convert selection from a chord sheet`;
   protected readonly convertSongLabel = $localize`:@@editor.convertSong:Convert song from a chord sheet`;
+  protected readonly removeChordsSelectionLabel = $localize`:@@editor.removeChordsSelection:Remove chords from selection`;
+  protected readonly removeChordsSongLabel = $localize`:@@editor.removeChordsSong:Remove chords from song`;
   protected readonly redoLabel = $localize`:@@editor.redo:Redo`;
   protected readonly focusEditorLabel = $localize`:@@editor.focusEditor:Go to the song text`;
   protected readonly closeDialogLabel = $localize`:@@editor.closeDialog:Close`;
@@ -718,6 +724,19 @@ export class SongEditorPage {
           this.editor().transformSelection((text) =>
             germanChordsToEnglish(text, this.theory),
           ),
+      },
+      {
+        // The words alone: for a song printed for singers, or chords that are
+        // to be written again. Every bracket goes, annotations too, and a line
+        // that held only chords goes with them. Undone in one step.
+        id: 'editor.removeChords',
+        testid: 'remove-chords',
+        icon: 'removeChords',
+        label: hasSelection
+          ? this.removeChordsSelectionLabel
+          : this.removeChordsSongLabel,
+        keys: ['Alt+KeyX'],
+        run: () => this.editor().transformSelection(removeChords),
       },
     ]);
   });

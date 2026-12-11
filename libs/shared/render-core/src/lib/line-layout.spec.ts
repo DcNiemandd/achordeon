@@ -69,6 +69,41 @@ describe('layoutLine — chord x-positioning (§4.6)', () => {
     expect(chords[0]).toMatchObject({ text: 'A B', x: 9.6 });
   });
 
+  it('queues a chord that would touch the one before it, 1ch to its right', () => {
+    // Cmaj7 at 0 is 5 * 6.72 = 33.6 wide, so G, written at 1 (9.6), waits for
+    // it to end and one chord-font "0" (6.72) after that. The lyric stays put.
+    const r = layoutLine(
+      line('abcdefgh', [
+        { raw: 'Cmaj7', at: 0, valid: true },
+        { raw: 'G', at: 1, valid: true },
+        { raw: 'D', at: 7, valid: true },
+      ]),
+      ctx(),
+      0,
+    );
+    const chords = r.items.filter((i) => i.role === 'chord');
+    expect(chords[0].x).toBe(0);
+    expect(chords[1].x).toBeCloseTo(33.6 + 6.72);
+    // D (at 7 * 9.6 = 67.2) has room after G ends at 47.04 + 1ch, so it stays.
+    expect(chords[2].x).toBeCloseTo(7 * 9.6);
+    expect(r.items.find((i) => i.role === 'lyric')?.x).toBe(0);
+  });
+
+  it('pushes the queue on: a moved chord can move the next one too', () => {
+    const r = layoutLine(
+      line('abc', [
+        { raw: 'Cmaj7', at: 0, valid: true },
+        { raw: 'G', at: 1, valid: true },
+        { raw: 'D', at: 2, valid: true },
+      ]),
+      ctx(),
+      0,
+    );
+    const chords = r.items.filter((i) => i.role === 'chord');
+    expect(chords[2].x).toBeCloseTo(33.6 + 6.72 + 6.72 + 6.72);
+    expect(r.width).toBeCloseTo(33.6 + 6.72 + 6.72 + 6.72 + 6.72);
+  });
+
   it('honours the lineOrigin offset on both lyric and chords', () => {
     const r = layoutLine(
       line('ab', [{ raw: 'C', at: 1, valid: true }]),
@@ -117,23 +152,35 @@ describe('layoutLine — vertical rhythm (§4.7)', () => {
   });
 });
 
-describe('layoutLine — hideChords is reflow-safe (§4.6)', () => {
-  it('omits chord glyphs but keeps the reserved row and lyric baseline', () => {
-    const shown = layoutLine(
-      line('a', [{ raw: 'C', at: 0, valid: true }]),
-      ctx(false),
-      0,
+describe('layoutLine — hideChords takes the chords above a lyric (§4.6)', () => {
+  it('drops the chords above a lyric and gives their row back', () => {
+    const chorded = line('a', [{ raw: 'C', at: 0, valid: true }]);
+    const hidden = layoutLine(chorded, ctx(true), 0);
+    expect(hidden.items.some((i) => i.role === 'chord')).toBe(false);
+    expect(hidden.hasChordRow).toBe(false);
+    // The line is as tall as one that never had a chord, its lyric as high.
+    const plain = layoutLine(line('a'), ctx(), 0);
+    expect(hidden.height).toBeCloseTo(plain.height);
+    expect(hidden.items.find((i) => i.role === 'lyric')?.y).toBeCloseTo(
+      plain.items.find((i) => i.role === 'lyric')?.y as number,
     );
-    const hidden = layoutLine(
-      line('a', [{ raw: 'C', at: 0, valid: true }]),
+  });
+
+  it('leaves no width behind for the hidden chords', () => {
+    const r = layoutLine(
+      line('ab', [
+        { raw: 'Cmaj7', at: 0, valid: true },
+        { raw: 'G', at: 1, valid: true },
+      ]),
       ctx(true),
       0,
     );
-    expect(hidden.items.some((i) => i.role === 'chord')).toBe(false);
-    expect(hidden.height).toBeCloseTo(shown.height);
-    expect(hidden.items.find((i) => i.role === 'lyric')?.y).toBeCloseTo(
-      shown.items.find((i) => i.role === 'lyric')?.y as number,
-    );
+    expect(r.width).toBeCloseTo(2 * 9.6);
+  });
+
+  it('keeps a line of nothing but chords as it is', () => {
+    const row = line('', [{ raw: 'Am', at: 0, valid: true }]);
+    expect(layoutLine(row, ctx(true), 0)).toEqual(layoutLine(row, ctx(), 0));
   });
 });
 
@@ -186,17 +233,28 @@ describe('layoutLine — chords in the flow (§4.9)', () => {
     expect(above[0].x).toBeCloseTo(9.6 + chordAdvance + 9.6);
   });
 
-  it('keeps the flow advance when the chords are hidden (§4.6)', () => {
+  it('keeps an inline chord when the chords are hidden (§4.6)', () => {
     const chords: Line['chords'] = [
       { raw: 'C', at: 1, valid: true, inline: true },
     ];
     const shown = layoutLine(line('ab', chords), ctx(false), 0);
     const hidden = layoutLine(line('ab', chords), ctx(true), 0);
-    expect(hidden.items.some((i) => i.role === 'chord')).toBe(false);
-    const x = (r: typeof shown) =>
-      r.items.filter((i) => i.role === 'lyric').map((i) => i.x);
-    expect(x(hidden)).toEqual(x(shown));
-    expect(hidden.height).toBeCloseTo(shown.height);
+    expect(hidden).toEqual(shown);
+  });
+
+  it('hides the chord above but keeps the inline one on the same line', () => {
+    const r = layoutLine(
+      line('ab', [
+        { raw: 'C', at: 1, valid: true, inline: true },
+        { raw: 'G', at: 2, valid: true },
+      ]),
+      ctx(true),
+      0,
+    );
+    expect(
+      r.items.filter((i) => i.role === 'chord').map((i) => i.text),
+    ).toEqual(['C']);
+    expect(r.hasChordRow).toBe(false);
   });
 
   it('draws no lyric item for the space between two flow chords', () => {

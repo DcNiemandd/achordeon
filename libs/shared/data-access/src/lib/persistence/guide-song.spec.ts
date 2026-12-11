@@ -103,6 +103,57 @@ describe('applyFirstRun', () => {
     });
   });
 
+  describe('a second device', () => {
+    let other: AchordeonDb;
+
+    beforeEach(() => {
+      other = new AchordeonDb(`guide-${dbSeq++}`);
+    });
+
+    afterEach(async () => {
+      jest.restoreAllMocks();
+      await other.delete();
+    });
+
+    /** Rows as sync compares them: by id, with the version that decides LWW. */
+    async function rowsOf(of: AchordeonDb) {
+      const songs = (await of.songs.toArray()).map((s) => [s.id, s.updatedAt]);
+      const books = (await of.songbooks.toArray()).map((b) => [
+        b.id,
+        b.updatedAt,
+        b.entries,
+      ]);
+      return { songs, books };
+    }
+
+    it('seeds the same rows a day later, so sync merges them into one copy', async () => {
+      // Random ids made every new device upload its own starter library, and a
+      // user with three devices had three of each sample song.
+      jest.spyOn(Date, 'now').mockReturnValue(Date.UTC(2027, 0, 1));
+      await applyFirstRun(db, ENGLISH);
+      jest.spyOn(Date, 'now').mockReturnValue(Date.UTC(2027, 0, 2));
+      await applyFirstRun(other, ENGLISH);
+
+      expect(await rowsOf(other)).toEqual(await rowsOf(db));
+    });
+
+    it('dates the seed before any real edit, so the seed never wins', async () => {
+      // A shared id is only safe because the seed always loses: an edit or a
+      // delete made on the first device is newer than any device's fresh seed.
+      jest.spyOn(Date, 'now').mockReturnValue(Date.UTC(2099, 0, 1));
+      await applyFirstRun(db, ENGLISH);
+      jest.restoreAllMocks();
+
+      const now = Date.now();
+      for (const song of await db.songs.toArray()) {
+        expect(song.updatedAt).toBeLessThan(now);
+      }
+      for (const book of await db.songbooks.toArray()) {
+        expect(book.updatedAt).toBeLessThan(now);
+      }
+    });
+  });
+
   describe('every boot after', () => {
     it('does nothing in the same language', async () => {
       await applyFirstRun(db, ENGLISH);

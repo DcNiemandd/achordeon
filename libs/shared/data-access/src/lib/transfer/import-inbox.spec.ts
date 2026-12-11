@@ -115,6 +115,41 @@ describe('ImportInbox', () => {
     expect(inbox.item()?.plan.songs[0].name).toBe('linked');
   });
 
+  it('creates a song that arrives by link at the time it is imported', async () => {
+    // The link is someone else's song, new to whoever opens it: in their library
+    // it was created now, whatever date the sender's copy carries.
+    const { inbox, source } = setup();
+    const envelope = JSON.stringify({
+      schemaVersion: SCHEMA_VERSION,
+      data: {
+        songs: [{ name: 'linked', content: '* linked', createdAt: 1 }],
+        songbooks: [],
+      },
+    });
+    const before = Date.now();
+    await inbox.offerLink(
+      `#${SHARE_LINK_PLAIN}=${encodeURIComponent(envelope)}`,
+    );
+    await inbox.confirm({ resolution: 'replace' });
+    const [song] = await source.all();
+    expect(song.createdAt).toBeGreaterThanOrEqual(before);
+  });
+
+  it('keeps the date a file carries', async () => {
+    const { inbox, source } = setup();
+    const envelope = JSON.stringify({
+      schemaVersion: SCHEMA_VERSION,
+      data: {
+        songs: [{ name: 'filed', content: '* filed', createdAt: 1 }],
+        songbooks: [],
+      },
+    });
+    await inbox.offer([new Blob([envelope])]);
+    await inbox.confirm({ resolution: 'replace' });
+    const [song] = await source.all();
+    expect(song.createdAt).toBe(1);
+  });
+
   it('will not run the same payload twice', async () => {
     // A restored session, or a router event that fires again for a URL already
     // read, must not re-offer an import the user has already answered.

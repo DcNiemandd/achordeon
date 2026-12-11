@@ -9,6 +9,7 @@ export interface SearchHit {
 
 /** One way the site writes the song. */
 export interface SongVersion {
+  /** The site's name for this version; '' when the site writes it one way. */
   readonly label: string;
   readonly text: string;
 }
@@ -39,6 +40,8 @@ export interface Site {
   readonly name: string;
   /** Where a link the app can read comes from, for the input's description. */
   readonly urlHint: string;
+  /** How the song text is written; the app detects it again either way. */
+  readonly format: 'chordpro' | 'chord-sheet';
   search(q: string, fetch: Fetch): Promise<SearchHit[]>;
   /** The song under one of our ids, or null when the site has no such song. */
   song(id: string, fetch: Fetch): Promise<SongPage | null>;

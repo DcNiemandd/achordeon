@@ -31,20 +31,28 @@ K ruce máte tlačítka akcí, která vám úpravu usnadní:
 - transpozice nahoru / dolů: transponuje všechny platné akordy v písni
 - křížek / béčko: zvýší nebo sníží jen jeden akord pod kurzorem
 - zpět / vpřed: historie pouze z aktuální relace
-- převod: převede [text s akordy](/export-import.mdx#texty-s-akordy) na značkování Achordeonu, výběr, nebo celou píseň. Třetí tlačítko jen přečte akordy jako německé (`H`, `B` pro B♭) a zapíše je anglicky
+- převod: převede [text s akordy](/export-import/index.mdx#texty-s-akordy) na značkování Achordeonu, výběr, nebo celou píseň. Třetí tlačítko jen přečte akordy jako německé (`H`, `B` pro B♭) a zapíše je anglicky
+- odstranění akordů: vyjme akordy a nechá slova, z výběru, nebo z celé písně
 
 Transpozice a křížek/béčko jsou dva různé dosahy: transpozice posune naráz každý
 akord v písni, zatímco křížek/béčko pohnou jen tím akordem, ve kterém právě stojí
 kurzor, proto se rozsvítí jen tehdy, když je kurzor uvnitř akordu.
 
-:::note[Tlačítko akordu má tři stavy]
+Transpozice je přepis textu. Z `[G]` se stane `[G#]` a z `[D7/F#]` se stane
+`[D#7/G]` - základ i `/bas` se posunou o stejný interval a druh mezi nimi se
+přenese přesně tak, jak jste ho napsali. Zápis se řídí směrem, který jste stiskli:
+nahoru dává přednost křížkům, dolů béčkům, takže `A` nahoru je `A#` a `B` dolů je
+`Bb`.
+
+### Tlačítko akordu má tři stavy
+
 Stisknuté mimo akord obalí výběr do závorek, a když nic vybraného není, otevře
 prázdné `[]`, do kterého píšete. Stisknuté, když už je kurzor v akordu, udělá
 z tohoto akordu [vložený](./syntax.mdx#vložené-akordy) a další stisk závorky zase
 odebere, takže tři stisky vás vrátí tam, kde jste začali.
-:::
 
-:::note[Platný akord]
+### Platný akord
+
 Platný akord je základ + posuvka + druh, s volitelným `/bas`. Závorky, které nejsou
 platným akordem, se nikdy netransponují.
 
@@ -53,9 +61,9 @@ vypíše přesně tak, jak je napsaný. Čte každý název v závorce, takže `
 v `[Em Am Gmimi]` je podtržené samo o sobě, zatímco dva akordy vedle něj ne. Není to
 varování, `[Solo]` a `[x2]` se tak psát mají, ale je to způsob, jak odhalíte překlep
 v akordu.
-:::
 
-:::note
+### Klávesové zkratky
+
 Každá zdejší akce má klávesovou zkratku, např. `alt + c` pro vložení akordu. Jsou dvojího
 druhu: `alt` + klávesa působí na text pod kurzorem a funguje i během psaní, zatímco
 samotná klávesa jako `n` nebo `g` a pak `s` funguje jen tam, kde nepíšete. Stiskem `?` -
@@ -63,25 +71,24 @@ nebo `g` a pak `h`, což je na každém rozložení stejná klávesa - zobrazít
 zkratek obrazovky, na které jste. Tomu seznamu věřte, tato stránka jej proto neopakuje.
 Každé tlačítko svou klávesu uvádí na konci bublinové nápovědy a stejný seznam otevřete
 i v Nastavení > O aplikaci.
+
+:::note[Plánováno]
+
+Změna zkratek v nastavení je plánovaná. Zatím jsou klávesy pevně dané.
+
 :::
 
-:::note[Vložení textu s akordy]
+### Vložení textu s akordy
 
 Vložte píseň zkopírovanou z webu nebo ze souboru, a pokud vypadá jako text
 s akordy, lišta nad textem nabídne **Převést**. Je to jeden krok zpět, takže Zpět
 vrátí vložený text. **Nechat, jak je** ho nechá být, stejně jako když prostě
 píšete dál.
 
-:::
-
-:::note[Plánováno]
-Změna zkratek v nastavení je plánovaná. Zatím jsou klávesy pevně dané.
-:::
-
 ## Nastavení
 
 Renderer vám umožňuje přizpůsobit výstup. Můžete jej změnit
-[globálně](settings.mdx#vykreslování), nebo jen pro jednu píseň.
+[globálně](/settings-account/settings.mdx#vykreslování), nebo jen pro jednu píseň.
 
 ## Akce písně
 

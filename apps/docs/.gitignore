@@ -6,7 +6,10 @@
 
 # Generated files
 .docusaurus
+.docusaurus-dev
+.docusaurus-dev-cs
 .cache-loader
+/src/generated
 
 # Misc
 .DS_Store

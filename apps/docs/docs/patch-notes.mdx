@@ -1,5 +1,5 @@
 ---
-sidebar_position: 99
+sidebar_position: 1100
 description: 'What changed in each version of Achordeon — new features, fixes and the small things.'
 ---
 
@@ -8,15 +8,68 @@ description: 'What changed in each version of Achordeon — new features, fixes 
 Achordeon updates itself in the background and tells you when a new version is
 waiting - this is the page that says what you would be reloading into.
 
+## 2026-11-12
+
+### New tutorials
+
+Every job Achordeon is for now has a page that takes you through it, start to
+finish. Most are walkthroughs, step by step with screenshots of the real app.
+Writing your first song is interactive, and marks your work as you go.
+[Tutorials](/tutorials/index.mdx)
+
+### Docs redesign
+
+A new front page shows what Achordeon does in four steps, with the app beside
+them and a guitar that takes you into the docs. The docs read in the Exo font,
+pictures sit centred, and a problem found here can be reported straight in the
+app. [Home](/)
+
+### New features
+
+- **The rest of the docs caught up** - export & import, songbooks, rendering, the
+  font library, account and account data all say what the app actually does now.
+  [Docs](/intro.mdx)
+- **A new song site, velkyzpevnik.cz** - searched together with plnyzpevnik.cz.
+  [Song sites](/export-import/index.mdx#song-sites)
+- **Song site results come in one list** - best matches first, each marked with
+  the sites that have it. A song found on several sites is listed once, and its
+  versions from all of them are in the preview.
+  [Song sites](/export-import/index.mdx#song-sites)
+- **Remove chords from the selection, or the whole song.**
+- **Esc and Back step out of the song site search.**
+
+### Bugfixes
+
+- **Offline, you stay signed in** - opening the app without a connection hid your
+  songs until it was back online. Now they are there to edit as always.
+- **The editor saves when you close the tab** - not only when the browser hid it
+  first.
+- **An audience viewer gets the desktop bar** - it was there on the phone and
+  missing on a wide screen.
+- **A shared link says it is Achordeon** - the preview card was blank.
+- **Importing a songbook says what it will do** before you confirm it.
+- **A settings control fills its row**, a long dialog scrolls its body, and the
+  audience summary's search stays inside its panel.
+- **Starring a song no longer warns of unsaved changes** when you leave.
+- **A PDF downloads on an iPad** - it saved a web page instead.
+- **The app no longer scrolls on an iPad.**
+- **The audience's More menu stays on a phone screen.**
+- **Both Alt keys run Alt shortcuts.**
+- **A song opened from a link is dated when you import it.**
+- **Opening a songbook's settings selects it**, so the preview shows it.
+- **A song previewed in a songbook gets the full-size dialog.**
+- **Chords never overlap** - one too close moves right, a space after the one before.
+- **Sync no longer loses or overwrites edits** between your devices.
+
 ## 2026-11-11
 
 ### Songs from outside Achordeon
 
 - **Search song sites** - find a song by name, artist or link, and import it.
-  [Song sites](/export-import.mdx#song-sites)
+  [Song sites](/export-import/index.mdx#song-sites)
 - **Import more formats** - ChordPro and chord sheets (`.cho`, `.pro`, `.txt`),
   and download songs as ChordPro.
-  [Chord sheets](/export-import.mdx#chord-sheets)
+  [Chord sheets](/export-import/index.mdx#chord-sheets)
 - **Convert into Achordeon syntax** - paste a chord sheet into the editor and
   convert it, or turn German chords into English.
   [Editor actions](/songs/editing.mdx#editor-actions)
@@ -29,7 +82,7 @@ Sign in and this device's songs become **yours**. Sign out and they wait, hidden
 until you come back; sign in with a _different_ account and this library stays
 hidden from it, so neither account can reach across the other's songs. A library
 you have never signed into stays fully editable, and the first sign-in claims it.
-[Account](/account.mdx)
+[Account](/settings-account/account.mdx)
 
 ### New features
 
@@ -38,7 +91,7 @@ you have never signed into stays fully editable, and the first sign-in claims it
   [Songbooks](/songbooks/index.mdx#settings)
 - **Settings tells you whether you are synced** - on the **Automatic sync** row:
   _syncing_, _all on the cloud_, or a line when something has not gone up yet.
-  [Account](/account.mdx#what-a-login-gives-you)
+  [Account](/settings-account/account.mdx#what-a-login-gives-you)
 - **A songbook's settings open over the songbook** - the dialog sits on the list
   with the book visible behind it. Clicking beside it closes it.
   [Songbooks](/songbooks/index.mdx#settings)
@@ -62,17 +115,17 @@ Font library** is where they go in: search Google Fonts by name, hand it a `.ttf
 or paste a link. The font is **downloaded once and kept on the device**, so it works
 offline and the PDF gets it as real text. One file is one style, and a style you never
 add is borrowed from another font - Settings says which, and lets you change it.
-[Font library](/settings.mdx#font-library)
+[Font library](/settings-account/settings.mdx#font-library)
 
 ### New features
 
 - **A font says how many styles it has** - before you add it and after. Most families
   on Google Fonts ship as one variable file, which prints at a single weight, so a font
   advertised with nine of them installs as one.
-  [Font library](/settings.mdx#font-library)
+  [Font library](/settings-account/settings.mdx#font-library)
 - **The pickers say what a family is short of** - "2 of 4 styles" where the song is
   set, and nothing beside the same font in the title picker, which needs two.
-  [Rendering](/settings.mdx#rendering)
+  [Rendering](/settings-account/settings.mdx#rendering)
 
 ### Changes
 
@@ -80,7 +133,7 @@ add is borrowed from another font - Settings says which, and lets you change it.
   Greek and Vietnamese, more than half of what every install downloads before it can
   show anything. They are cut back to the Latin alphabets, so a song written in Russian
   or Greek prints empty boxes - add a font that has those letters and it will print
-  them. [Font library](/settings.mdx#font-library)
+  them. [Font library](/settings-account/settings.mdx#font-library)
 
 ### Bugfixes
 
@@ -100,7 +153,7 @@ add is borrowed from another font - Settings says which, and lets you change it.
   separates a verse from a chorus. Closing it up is often what fits a long song on
   one page, because with scale on Auto the room you take out comes back as bigger
   text. A songbook can set it once for every song in it.
-  [Rendering](/settings.mdx#rendering)
+  [Rendering](/settings-account/settings.mdx#rendering)
 
 ### Bugfixes
 
@@ -119,7 +172,7 @@ is a file to give any chatbot that tells it what the file should look like, and 
 ready-made skill that teaches it the song syntax and lets it check its work before
 you ever see the song, in three builds: one for Claude, one for a Custom GPT, one
 file to paste into a Gem. What comes back is a file to import or a link to open.
-[Writing a song with an AI assistant](/export-import.mdx#writing-a-song-with-an-ai-assistant)
+[Writing a song with an AI assistant](/export-import/index.mdx#writing-a-song-with-an-ai-assistant)
 
 ### Achordeon from the keyboard
 
@@ -139,16 +192,16 @@ Settings > About opens the same list. [Editing](/songs/editing.mdx#editor-action
   is fetched when it is opened - it works on a device that is offline, in a browser
   tab or in the installed app. A selection too long to fit in a link says so and
   points you at the file instead.
-  [Sharing a song as a link](/export-import.mdx#sharing-a-song-as-a-link)
+  [Sharing a song as a link](/export-import/index.mdx#sharing-a-song-as-a-link)
 - **Drop a file on the page** - dropping an Achordeon file anywhere on Achordeon
   imports it, with no button to find and no particular page to be on first. Several
   files at once are offered one after another, and turning one down does not cancel
-  the rest. [Import](/export-import.mdx#import)
+  the rest. [Import](/export-import/index.mdx#import)
 - **A file of its own** - an export is written as `.achordeon` rather than `.json`,
   so it is Achordeon's file to look at and not one more `.json` among your
   downloads. Where Achordeon is installed and the system offers it, you can open
   one from your files and land in the app. Files already exported as `.json` still
-  import, and the picker takes both. [Import](/export-import.mdx#import)
+  import, and the picker takes both. [Import](/export-import/index.mdx#import)
 
 ### Changes
 
@@ -156,7 +209,7 @@ Settings > About opens the same list. [Editing](/songs/editing.mdx#editor-action
   Achordeon cannot make sense of, before anything is written. It used to look only
   at which songs were arriving and never at what was written in them, so a song
   that came out wrong was something you found on the page afterwards.
-  [Import](/export-import.mdx#import)
+  [Import](/export-import/index.mdx#import)
 
 - **The audience link says it copies** - the link in **Manage audience** was
   underlined like something to follow, and following it on the performing device is
@@ -184,11 +237,11 @@ Settings > About opens the same list. [Editing](/songs/editing.mdx#editor-action
   with `H` still printed `H`, so a book pasted from two sources showed `H` beside
   `Bb`. English now prints `H` as `B` and `Hb` as `Bb`, so either setting brings a
   mixed song out in one language. Your song text is left as you wrote it, as
-  always. [Rendering](/settings.mdx#rendering)
+  always. [Rendering](/settings-account/settings.mdx#rendering)
 - **Downloading in Firefox on Android** - a PDF downloaded from the installed app
   opened a blank screen instead of saving. The file is handed over as a download
   now, rather than as something the browser is also free to open.
-  [Download](/export-import.mdx#download)
+  [Download](/export-import/index.mdx#download)
 - **The Docs link goes straight there** - the link to the documentation in Settings
   went through a redirect that flashed a blank page on the way. The documentation
   opens at its front page in one step now, and older links still arrive.
@@ -215,7 +268,7 @@ Settings > About opens the same list. [Editing](/songs/editing.mdx#editor-action
 - **The file says where it came from** - an Achordeon file now carries the app's
   address on its first line. Nothing reads it, it is for the person who finds
   the file on a disk a year from now.
-  [Export](/export-import.mdx#export)
+  [Export](/export-import/index.mdx#export)
 
 ### Bugfixes
 
@@ -228,7 +281,7 @@ Settings > About opens the same list. [Editing](/songs/editing.mdx#editor-action
   installed as an app opened a blank tab instead of saving the file, and on
   Android nothing happened at all: the browser treats a PDF as something to open
   rather than something to save, and an installed app has no tab to open it in.
-  It saves. [Download](/export-import.mdx#download)
+  It saves. [Download](/export-import/index.mdx#download)
 
 ## 2026-08-04
 
@@ -242,7 +295,7 @@ Settings > About opens the same list. [Editing](/songs/editing.mdx#editor-action
   nothing to set. [Stage and audience](/stage-audience/index.mdx)
 - **Match this screen, sideways** - a new aspect ratio preset that writes the shape
   of your screen laid on its side, for when the device is locked to portrait and
-  turning it changes nothing. [Rendering](/settings.mdx#rendering)
+  turning it changes nothing. [Rendering](/settings-account/settings.mdx#rendering)
 - **Transpose while performing** - play a song in another key without changing
   the song. The performing menu has a **Transpose** row, and on a desktop the control
   sits in the bar. The audience has one of its own, so a viewer with a capo is not

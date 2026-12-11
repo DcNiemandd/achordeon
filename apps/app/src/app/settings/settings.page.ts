@@ -9,9 +9,10 @@ import {
   Component,
   computed,
   inject,
+  input,
   signal,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Button, Dialog, Icon, Premium, Tooltip } from '../primitives';
 import { BUILD_DATE } from '../shared/build-info';
 import { FeedbackDialog, type FeedbackDraft } from '../shared/feedback';
@@ -1958,18 +1959,44 @@ export class SettingsPage {
 
   // --- The report dialog ----------------------------------------------------
 
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+
+  /**
+   * `?dialog=report`, bound by the router (`withComponentInputBinding`).
+   *
+   * The report dialog lives in the URL so it can be linked to: the docs send a
+   * reader with a problem straight into it, and Back closes it like any other
+   * step in the app. A query param and not a route of its own, so opening and
+   * closing it keeps this page, and where it is scrolled to, underneath.
+   */
+  readonly dialog = input<string>();
+
   /** The form is open. Separate from the presenter's `feedbackSent`, which is
    * what replaces it: closing the thank-you has to clear both. */
-  protected readonly isFeedbackOpen = signal(false);
+  protected readonly isFeedbackOpen = computed(
+    () => this.dialog() === 'report',
+  );
 
   protected openFeedback(): void {
     this.presenter.dismissFeedback();
-    this.isFeedbackOpen.set(true);
+    this.setDialog('report', false);
   }
 
+  /** Replaces the history entry instead of adding one: a closed dialog is not a
+   * place Back should step through on the way out. */
   protected closeFeedback(): void {
-    this.isFeedbackOpen.set(false);
+    this.setDialog(null, true);
     this.presenter.dismissFeedback();
+  }
+
+  private setDialog(dialog: string | null, replaceUrl: boolean): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { dialog },
+      queryParamsHandling: 'merge',
+      replaceUrl,
+    });
   }
 
   /** Send, and close only on success — a refusal leaves the dialog standing with

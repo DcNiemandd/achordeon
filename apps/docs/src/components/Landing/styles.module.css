@@ -1,0 +1,312 @@
+/*
+ * The landing page (`src/pages/index.tsx`).
+ *
+ * Every tint is the brand mixed into the page background, not a fixed colour:
+ * light mode mixes toward white and dark mode toward the near-black, so the
+ * peach of the hero becomes a warm dark band with the same contrast to its
+ * text, and nothing here needs a dark-mode twin.
+ */
+.hero,
+.card {
+  --landing-tint: color-mix(
+    in srgb,
+    var(--ifm-color-primary) 7%,
+    var(--ifm-background-color)
+  );
+  --landing-tint-soft: color-mix(
+    in srgb,
+    var(--ifm-color-primary) 4%,
+    var(--ifm-background-color)
+  );
+  --landing-line: color-mix(
+    in srgb,
+    var(--ifm-color-primary) 18%,
+    var(--ifm-background-color)
+  );
+}
+
+[data-theme='dark'] .hero,
+[data-theme='dark'] .card {
+  --landing-tint: color-mix(
+    in srgb,
+    var(--ifm-color-primary) 11%,
+    var(--ifm-background-color)
+  );
+  --landing-tint-soft: color-mix(
+    in srgb,
+    var(--ifm-color-primary) 6%,
+    var(--ifm-background-color)
+  );
+  --landing-line: color-mix(
+    in srgb,
+    var(--ifm-color-primary) 28%,
+    var(--ifm-background-color)
+  );
+}
+
+/* ---- Hero ---------------------------------------------------------------- */
+
+.hero {
+  background: var(--landing-tint);
+  border-radius: 0 0 1.5rem 1.5rem;
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.06);
+  padding: 5rem 0 6rem;
+  text-align: center;
+}
+
+.title {
+  font-size: clamp(3rem, 7vw, 5rem);
+  font-weight: 500;
+  margin-bottom: 1.5rem;
+}
+
+.tagline {
+  font-size: 1.1rem;
+  margin-bottom: 2.5rem;
+}
+
+/* The navbar's colours (`--achordeon-cta-*` in custom.css), so both buttons
+   that open the app read the same and pass contrast in either mode. */
+.cta {
+  --ifm-button-background-color: var(--achordeon-cta-bg);
+  --ifm-button-border-color: var(--achordeon-cta-bg);
+  --ifm-button-color: var(--achordeon-cta-text);
+
+  font-weight: 400;
+  color: var(--achordeon-cta-text);
+}
+
+.cta:hover {
+  --ifm-button-background-color: var(--achordeon-cta-bg-hover);
+  --ifm-button-border-color: var(--achordeon-cta-bg-hover);
+
+  color: var(--achordeon-cta-text);
+}
+
+.heroCta {
+  width: min(100%, 38rem);
+  font-size: 1.4rem;
+}
+
+.blurb {
+  margin: 2.5rem auto 3rem;
+  max-width: 36rem;
+}
+
+.preview {
+  display: block;
+  width: 100%;
+  max-width: 62rem;
+  height: auto;
+  margin: 0 auto;
+  box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 0.08);
+}
+
+/* ---- Steps --------------------------------------------------------------- */
+
+/* The guitar beside the cards, standing clear of the footer. */
+.steps {
+  --guitar-width: 33rem;
+
+  /* The guitar and the cards as one group, centred: the guitar keeps to the
+     cards' side however wide the window is, with the slack split outside. */
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr) var(--guitar-width) minmax(0, 50rem)
+    minmax(0, 1fr);
+  min-height: calc(var(--guitar-width) * 1295 / 610 + 12rem);
+  /* Room under the guitar too: it stands clear of the footer. */
+  padding: 6rem 0;
+}
+
+.stepsContent {
+  grid-column: 3;
+  width: 100%;
+  padding: 2rem 6rem 3rem 1rem;
+}
+
+.stepsTitle {
+  color: var(--ifm-color-primary);
+  font-size: 1.9rem;
+  text-align: center;
+  margin-bottom: 4rem;
+}
+
+.cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5rem;
+}
+
+/*
+ * The cards trace the guitar: the first two sit beside the neck, the last two
+ * step out with the body as it widens below the waist. Only the left edge
+ * moves: every card runs to the same right edge, so the indented ones are
+ * narrower.
+ */
+.card {
+  --indent: 0rem;
+
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  margin: 0 0 0 var(--indent);
+  padding: 1.25rem 2rem 1.25rem 1.25rem;
+  background: var(--landing-tint-soft);
+  border: 1px solid var(--landing-line);
+  border-radius: 1rem;
+  box-shadow: 0 0.5rem 1.25rem rgb(0 0 0 / 0.05);
+}
+
+.card:nth-child(3) {
+  --indent: 2.5rem;
+}
+
+.card:nth-child(4) {
+  --indent: 6rem;
+}
+
+.cardIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 0.75rem;
+  background: var(--ifm-background-surface-color);
+  box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 0.08);
+  color: var(--ifm-color-primary);
+}
+
+.cardIcon svg {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.cardText {
+  margin: 0;
+}
+
+.keyword {
+  color: var(--ifm-color-primary);
+  font-size: 1.15em;
+}
+
+.feedback {
+  margin: 6rem 0 0;
+  text-align: right;
+  font-size: 0.95rem;
+}
+
+/* ---- Guitar -------------------------------------------------------------- */
+
+.guitar {
+  grid-column: 2;
+  grid-row: 1;
+  position: relative;
+  align-self: end;
+}
+
+.guitarArt,
+.guitarArtWide {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.guitarArtWide {
+  display: none;
+}
+
+.guitarBody {
+  fill: var(--ifm-color-primary);
+}
+
+.guitarNeck {
+  fill: var(--ifm-color-emphasis-300);
+}
+
+.guitarInk {
+  fill: var(--ifm-font-color-base);
+}
+
+/* A hole is dark in either mode: in the text colour it would turn white. */
+.guitarHole {
+  fill: #16181a;
+}
+
+/* Reads bottom-to-top up the neck, beside the pegs. */
+.guitarLink {
+  position: absolute;
+  top: 17%;
+  left: 58%;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--ifm-font-color-base);
+  white-space: nowrap;
+}
+
+.guitarLink:hover {
+  color: var(--ifm-color-primary);
+}
+
+/*
+ * Narrow screens: no room beside the guitar, so the cards line up and the
+ * guitar lies on its side under them, full width, its body cut by the footer.
+ */
+@media screen and (max-width: 996px) {
+  .steps {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    /* No room below: here the footer is what cuts the body. */
+    padding: 0;
+  }
+
+  .guitar {
+    order: 1;
+    align-self: stretch;
+  }
+
+  .guitarArt {
+    display: none;
+  }
+
+  .guitarArtWide {
+    display: block;
+  }
+
+  /* Reads left to right, above the neck, ending just short of the pegs. */
+  .guitarLink {
+    top: auto;
+    bottom: 32%;
+    left: auto;
+    right: 16%;
+    writing-mode: horizontal-tb;
+    transform: none;
+    font-size: clamp(0.85rem, 3vw, 1.5rem);
+  }
+
+  .stepsContent {
+    padding: 4rem 1rem 3rem;
+  }
+
+  .cards {
+    gap: 1.5rem;
+  }
+
+  /* `:nth-child(n)` to outrank the desktop indents of the third and fourth. */
+  .card:nth-child(n) {
+    margin: 0 auto;
+  }
+
+  .feedback {
+    margin-top: 3rem;
+    text-align: center;
+  }
+}

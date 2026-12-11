@@ -1,0 +1,173 @@
+---
+sidebar_position: 2
+description: 'Vytvoř písničku, napiš text a umísti akordy přesně tam, kde se mění zvuk.'
+---
+
+# Napiš svou první písničku
+
+Od prázdné písničky k přehlednému akordovému zápisu. V aplikaci začneš
+v <AppLink to="songs">`Songs`</AppLink>:
+vytvoř písničku a pojmenuj ji. Všechno níže je zápis, který pak píšeš — projdi si
+to tady a náhled vpravo je vlastní náhled aplikace.
+
+## Postav písničku
+
+<SongChallenge
+  content={``}
+  steps={[
+    {
+      prompt: 'Napiš název: řádek, který začíná jednou hvězdičkou.',
+      check: (ast) => !!ast.title,
+      solution: `
+* Probuď mě
+`,
+      feedback: [
+        {
+          when: (ast) => !ast.title,
+          message: 'Zatím žádný název — začni řádek jednou hvězdičkou a mezerou.',
+        },
+      ],
+    },
+    {
+      prompt: 'Pod něj přidej podnázev: řádek, který začíná dvěma hvězdičkami.',
+      check: (ast) => !!ast.subtitle,
+      solution: `
+* Probuď mě
+** Neznámý
+`,
+      feedback: [
+        {
+          when: (ast) => !ast.subtitle,
+          message: 'Zatím žádný podnázev — začni řádek dvěma hvězdičkami a mezerou.',
+        },
+      ],
+    },
+    {
+      prompt: 'Napiš text: dva řádky pod podnázev.',
+      check: (ast) => ast.blocks.some((b) => b.lines.filter((l) => l.text.trim()).length >= 2),
+      solution: `
+* Probuď mě
+** Neznámý
+
+Probuď mě zevnitř
+zavolej mé jméno
+`,
+      feedback: [
+        {
+          when: (ast) => ast.blocks.every((b) => b.lines.every((l) => !l.text.trim())),
+          message: 'Zatím žádný text — napiš řádek pod podnázev.',
+        },
+        {
+          when: (ast) => ast.blocks.every((b) => b.lines.filter((l) => l.text.trim()).length < 2),
+          message: 'Zatím jeden řádek — přidej pod něj druhý.',
+        },
+      ],
+    },
+    {
+      prompt: 'Pojmenuj tento blok Refrén.',
+      check: (ast) => ast.blocks[0]?.label === 'Refrén',
+      solution: `
+* Probuď mě
+** Neznámý
+
+Refrén: Probuď mě zevnitř
+zavolej mé jméno
+`,
+      feedback: [
+        {
+          when: (ast) => !ast.blocks[0]?.label,
+          message: 'Zatím žádný štítek — před první řádek napiš slovo a dvojtečku.',
+        },
+        {
+          when: (ast) => ast.blocks[0]?.label !== 'Refrén',
+          message: 'Štítek tu je, ale není to „Refrén“.',
+        },
+      ],
+    },
+    {
+      prompt: 'Dej druhému řádku vlastní pod-štítek: Tiše.',
+      check: (ast) => ast.blocks.some((b) => b.lines.some((l) => l.label === 'Tiše')),
+      solution: `
+* Probuď mě
+** Neznámý
+
+Refrén: Probuď mě zevnitř
+Tiše: zavolej mé jméno
+`,
+      feedback: [
+        {
+          when: (ast) => !ast.blocks.some((b) => b.lines.some((l) => !!l.label)),
+          message: 'Zatím žádný pod-štítek — štítek na dalším řádku pojmenuje jen ten řádek.',
+        },
+        {
+          when: (ast) => !ast.blocks.some((b) => b.lines.some((l) => l.label === 'Tiše')),
+          message: 'Pod-štítek tu je, ale není to „Tiše“.',
+        },
+      ],
+    },
+    {
+      prompt: 'Přidej další blok níže — prázdný řádek a pak nový řádek textu.',
+      check: (ast) => ast.blocks.filter((b) => b.lines.some((l) => l.text.trim())).length >= 2,
+      solution: `
+* Probuď mě
+** Neznámý
+
+Refrén: Probuď mě zevnitř
+Tiše: zavolej mé jméno
+
+zachraň mě ze tmy
+`,
+      feedback: [
+        {
+          when: (ast) => ast.blocks.filter((b) => b.lines.some((l) => l.text.trim())).length < 2,
+          message: 'Zatím jeden blok — nový blok začíná prázdným řádkem.',
+        },
+      ],
+    },
+    {
+      prompt: 'Tady je delší píseň. Umísti akord nad slovo — skutečný, transponovatelný akord jako Am, do hranatých závorek těsně před písmeno, nad které patří. Na české klávesnici napíšeš [ pravým Alt + F a ] pravým Alt + G.',
+      content: `
+* Probuď mě
+** Neznámý
+
+Refrén: Probuď mě zevnitř
+Tiše: zavolej mé jméno
+zachraň mě ze tmy
+
+Sloka: Ležím tady v tichu
+než začne píseň
+
+Můstek: Vrať mi život
+drž mě, dokud svět ztichne
+`,
+      check: (ast) => ast.blocks.some((b) => b.lines.some((l) => l.chords.some((c) => c.valid))),
+      solution: `
+* Probuď mě
+** Neznámý
+
+Refrén: Probuď [Am]mě zevnitř
+Tiše: zavolej mé jméno
+zachraň mě ze tmy
+
+Sloka: Ležím tady v tichu
+než začne píseň
+
+Můstek: Vrať mi život
+drž mě, dokud svět ztichne
+`,
+      feedback: [
+        {
+          when: (ast) => !ast.blocks.some((b) => b.lines.some((l) => l.chords.length > 0)),
+          message: 'Zatím žádný akord — obal ho hranatými závorkami.',
+        },
+        {
+          when: (ast) => !ast.blocks.some((b) => b.lines.some((l) => l.chords.some((c) => c.valid))),
+          message: 'Závorka tu je, ale není to platný akord — zkus Am nebo G.',
+        },
+      ],
+    },
+]}
+/>
+
+Zbytek zápisu — akordy na vlastním řádku, tučné, kurzíva — najdeš v
+[Syntaxi jazyka](../songs/syntax.mdx).

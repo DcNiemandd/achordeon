@@ -1,0 +1,207 @@
+---
+sidebar_position: 700
+description: 'Exportujte písně a zpěvníky do souboru Achordeonu, nebo je stáhněte jako PDF pro hraní, tisk a sdílení — a zase je naimportujte.'
+---
+
+# Export a import
+
+Písně lze z aplikace vyvézt dvěma způsoby:
+
+- **Export**: formát pro počítače, pro přesun dat z jednoho počítače na druhý
+- **Stažení**: formát pro hráče, pro hraní, tisk, sdílení
+
+Obojí žije za týmž tlačítkem **Stáhnout**. Který z nich chcete, vyberete v dialogu,
+který se otevře, takže se nemusíte rozhodovat dřív, než uvidíte možnosti.
+
+## Export
+
+Export vytvoří soubor JSON, ve kterém bude vše, co jste vybrali. Je to malá databáze
+písní a zpěvníků. Soubor lze snadno upravovat v textovém editoru dle vaší volby.
+
+Najdete jej v `Písních` i `Zpěvnících` všude, kde je tlačítko Stáhnout, jako volbu
+**Soubor Achordeonu**. Stačí vybrat nějaké položky.
+
+První řádek souboru říká, kde bydlí aplikace, která ho napsala:
+`"app": "https://achordeon.eu/app/"`. Sama aplikace ten řádek nikdy nečte - je tam
+pro toho, kdo soubor za rok najde a bude přemýšlet, čím se otvírá.
+
+### Soubor ChordPro
+
+Tentýž dialog nabízí i **Soubor ChordPro** (`.cho`). ChordPro je prostý textový
+formát, který čte většina jiných aplikací s akordy, takže tudy své písně
+přenesete do některé z nich. Obsahuje slova a akordy všech vybraných písní, jednu
+za druhou. Z dialogu Stáhnout u zpěvníku obsahuje písně zpěvníku v jeho pořadí.
+
+Není to úplná kopie. Zpěvníky a oblíbené se nepřenesou. Jméno písně a její
+nastavení se zapíšou jako řádky `{x_achordeon_...}`, které jiné aplikace
+přeskočí a Achordeon je načte zpět, takže soubor ChordPro naimportovaný sem si
+je ponechá.
+
+## Stažení
+
+Stahování je o něco složitější. Základ je:
+
+- stažení písně/písní: vybrané písně v požadovaném formátu, písně budou mít poměr stran ze svého nastavení nebo z globálního nastavení
+- [stažení zpěvníku](/songbooks/index.mdx): vybraný zpěvník ve formátu PDF, velikost strany bude vlastní nebo ve výchozím stavu A4 a písně si zachovají svůj poměr stran, ale naškálují se, aby se vešly na stranu
+
+Jednu píseň lze stáhnout jako PDF nebo obrázek (PNG). Více písní může být ZIP
+obrázků, ZIP PDF nebo jediné vícestránkové PDF. Zpěvník je PDF nebo ZIP obrázků,
+jeden na píseň.
+
+PDF je vektorové: jeho text zůstává textem, takže jej lze označit, prohledávat
+a tisknout v jakékoli velikosti, aniž by se rozmazal. Fonty jsou v souboru vložené,
+takže vypadá stejně i na stroji, který je nemá.
+
+Pro přesun nebo zabezpečení **celé** knihovny naráz, místo výběru, použijte
+[Zálohu](/settings-account/settings.mdx#záloha) v Nastavení.
+
+## Import
+
+Importovat lze všechny exportované i stažené soubory. Stažené soubory mají stejná
+metadata jako exportované soubory. O tato metadata lze přijít, pokud soubory
+upravíte.
+
+Metadata jedou v **PNG**, jeden soubor, který je zároveň obrázkem i písní. PDF
+žádná nenese, takže píseň z PDF importujte z exportovaného JSONu nebo z obrázku.
+
+Který formát píseň vrátí zpátky, je to, v čem se lidé nejčastěji pletou:
+
+| Co jste si odnesli    | Vrátí se?      | A přinese                                                             |
+| --------------------- | -------------- | --------------------------------------------------------------------- |
+| **Soubor Achordeonu** | ano            | každou píseň i zpěvník v souboru, i s jejich nastavením               |
+| **Odkaz**             | ano            | totéž co soubor - jsou to tatáž data, jen v URL                       |
+| **Obrázek (PNG)**     | ano            | tu jednu píseň, která je na obrázku, i s jejím nastavením             |
+| **PDF**               | ne             | nic importovatelného; když ji budete chtít zpět, odneste si i píseň   |
+| **ZIP s obrázky**     | obrázky uvnitř | nejdřív jej rozbalte - každý obrázek je píseň, stránka s obsahem není |
+| **ZIP s PDF**         | ne             | nic importovatelného, stejně jako jedno PDF                           |
+
+Cestují ještě dvě věci a jedna záměrně ne:
+
+- Nastavení vykreslení cestuje. Píseň dorazí ve tvaru, jaký jí dal odesílatel - poměr strany, sloupce, měřítko, barva akordů a zbytek.
+- Jména fontů cestují, soubory fontů ne. Soubor říká, jakými fonty jsou písně vysázené; bajty zůstanou na zařízení odesílatele, a proto vám náhled vyjmenuje fonty, které tohle zařízení nemá.
+- Globální nastavení odesílatele v souboru není. Nenese je žádný export, takže soubor nemůže potichu přestavět každou píseň, kterou už jste měli, na cizí výchozí hodnoty.
+
+:::note[Úprava obrázku o píseň připraví]
+
+Píseň jede v kusu PNG, který čte jen Achordeon. Obrázek ořízněte, zmenšete nebo ho prožeňte čímkoli, co obrázky překóduje, a ten kus se zahodí: zbude naprosto dobrý obrázek, který se naimportuje jako nic.
+
+:::
+
+Pravidla importu jsou následující:
+
+- Import zpěvníku přepíše ten zpěvník, ze kterého pochází — párují se podle id, ne podle jména. Nový vytvoří jen volba importovat vše jako nové.
+- Import písní dá uživateli možnosti nahradit, ignorovat nebo vytvořit nové. Všechny písně můžete také importovat jako nové s datem jako předponou.
+
+**Importovat vše jako nové** je zaškrtávátko pod těmi třemi volbami a platí pro celý
+soubor, ať už se něco střetne, nebo ne: každá píseň dorazí jako čerstvá kopie
+s dnešním datem před názvem. Dokud je zaškrtnuté, ty tři volby nad ním zmrtví,
+protože už za ně bylo rozhodnuto.
+
+Zpěvníky se také párují podle identity, nikdy podle jména. Zpěvník, který jste ještě
+neviděli, dorazí jako nový, ať se jmenuje jakkoli, a opětovný import vašeho vlastního
+souboru zpěvník přepíše na místě, místo aby přibyla jeho druhá kopie. Tak ani tak se
+nic neslučuje: zpěvník je pořadí, ve kterém se hraje, a dvě taková pořadí nemají
+rozumný průměr.
+
+Cesty dovnitř jsou tři a všechny tři končí u téhož náhledu:
+
+- tlačítko **Importovat** v Písních nebo Zpěvnících, které otevře dialog Import s řádkem pro každý druh souboru: **Soubor Achordeonu**, nebo **Text s akordy**
+- soubor **puštěný kamkoli na stránku**, několik naráz se nabídne jeden po druhém
+- **odkaz**, který otevře náhled už vyplněný
+
+Několik souborů naráz se nabídne jeden po druhém, neslévají se: odpověď u každého
+souboru se použije dřív, než se naplánuje další, protože to, s čím se střetne druhý
+soubor, závisí na tom, co právě přidal první. Dokud fronta běží, Zrušit se čte
+**Přeskočit tento** a zahodí jen ten jeden soubor; tlačítko vedle něj počítá, co
+zbývá - **Zrušit vše (4)** - a je cestou ven z celé fronty.
+
+Soubor Achordeonu se teď píše jako `.achordeon`. Soubory už vyvezené jako `.json`
+se pořád importují a výběr souboru bere obojí.
+
+Na desktopu s Chromiem a nainstalovaným Achordeonem je ještě čtvrtá cesta dovnitř
+a není to nic, co byste zapínali: na soubor `.achordeon` poklepete a operační systém
+ho otevře v aplikaci.
+
+## Texty s akordy
+
+Text s akordy je píseň napsaná mimo Achordeon. Achordeon čte dva druhy:
+
+- **ChordPro**: řádky `{title: ...}` a akordy přímo v textu, `[C]`, formát, který píše většina aplikací s akordy
+- **řádky akordů**: každý řádek akordů leží nad slovy, ke kterým patří, tak jak píseň ukazuje většina webů s akordy i textových souborů
+
+Oba druhy se při příchodu převedou na [značkování](/songs/syntax.mdx) Achordeonu.
+Text, jehož akordy nemají ani jeden z těch tvarů, není text s akordy a přijde tak,
+jak je napsaný.
+
+Akordy vždy skončí s anglickými názvy. Text psaný německými názvy se pozná podle
+`H` nebo `mi` mezi akordy a přepíše se: z `H` je `B`, z `B` je `Bb`, z `Fis` je
+`F#`, z `Ami` je `Am`. Pokud chcete, aby stránka tiskla německé názvy, nastavte
+notaci akordů ve [Vykreslování](/settings-account/settings.mdx#vykreslování).
+
+Text s akordy přijde třemi cestami:
+
+- **soubor**: v dialogu Import zvolte **Text s akordy** a vyberte soubory `.cho`, `.chordpro`, `.crd`, `.pro` nebo `.txt`. Projdou stejným náhledem importu jako soubor Achordeonu
+- **vložení**: vložte text do editoru. Pokud vypadá jako text s akordy, lišta nad textem nabídne **Převést**. Převod je jeden krok zpět, takže Zpět vrátí vložený text. **Nechat, jak je** ho nechá být, stejně jako když prostě píšete dál
+- **tlačítka Převod v editoru**: pro text, který už v editoru je. Převeďte výběr nebo celou píseň, nebo jen přečtěte akordy jako německé a zapište je anglicky
+
+## Zpěvníkové weby
+
+Některé weby plné písní se dají prohledat přímo z aplikace. Tlačítko vedle
+**Importovat** v Písních nebo Zpěvnících, kniha s lupou, otevře hledání.
+Napište název písně nebo interpreta a stiskněte Enter, nebo vložte odkaz na píseň
+na některém z webů. Výsledky přijdou v jednom seznamu, nejlepší shody první, a každý
+nese štítky webů, které píseň mají. Píseň nalezená na více webech je v seznamu
+jednou.
+
+Když vyberete výsledek, uvidíte píseň tak, jak ji Achordeon vytiskne, ještě než
+se cokoli uloží. Když má píseň víc verzí, na jednom webu nebo na více, můžete
+mezi nimi přepínat.
+**Importovat** ji uloží jako novou píseň a otevře ji v editoru. **Zpět na
+hledání** vrátí tytéž výsledky.
+
+Zpěvníkovými weby jsou [plnyzpevnik.cz](https://plnyzpevnik.cz) a [velkyzpevnik.cz](https://www.velkyzpevnik.cz).
+
+Píseň se stáhne jen tehdy, když si o ni řeknete, jedna po druhé, a po cestě se
+nic neukládá. Hledání potřebuje připojení k internetu, takže bez něj je tlačítko
+vypnuté. Co web z vašeho hledání uvidí, je v [Soukromí](/privacy.mdx#zpěvníkové-weby).
+
+### Weby, které prohledat nejde
+
+Některé weby nechtějí, aby je četl stroj, a Achordeon to respektuje. Jejich písně
+přesto přijdou přes kopírování a vložení: otevřete píseň na webu, označte její
+text, zkopírujte ho, vložte ho do nové písně v editoru a stiskněte **Převést**.
+Tudy vede cesta pro supermusic a pro [pisnicky-akordy.cz](https://pisnicky-akordy.cz).
+
+## Sdílení písničky odkazem
+
+Vedle souboru nabízí dialog Stáhnout i **Odkaz**. Zkopíruje se do schránky a
+písnička cestuje uvnitř něj, takže se nic nenahrává a při otevření se nic
+nestahuje. Klepnutí otevře náhled importu na jakémkoli zařízení, v nainstalované
+aplikaci i v prohlížeči, online i bez připojení.
+
+Dlouhý výběr se do odkazu nevejde: něco po cestě ho ustřihne a dorazí nečitelný.
+Když to nastane, možnost zešedne a řekne to, a odpovědí je místo něj soubor.
+
+## Psaní písničky s asistentem s AI
+
+Formát souboru je zveřejněný, takže vám ho asistent umí napsat. Schéma bydlí na
+[achordeon.schema.json](pathname:///achordeon.schema.json). Předhoďte mu ho a
+řekněte si o importní soubor Achordeonu.
+
+Existuje i hotová dovednost, která asistenta naučí značkování a nese s sebou
+vlastní parser Achordeonu, aby si asistent mohl práci zkontrolovat, ještě než vám
+ji předá:
+
+- [achordeon-song.zip](pathname:///achordeon-song.zip) - pro Clauda, který umí
+  spustit skripty, které jsou uvnitř
+- [achordeon-song-gpt.zip](pathname:///achordeon-song-gpt.zip) - instrukce a
+  soubory se znalostmi pro Custom GPT
+- [achordeon-song-gem.md](pathname:///achordeon-song-gem.md) - jeden soubor
+  k vložení do Gemu
+
+Návod, jak je nainstalovat, je v [AI importu](/export-import/ai-import.mdx).
+
+Ať soubor napsalo cokoli, náhled importu vám ještě předtím, než se cokoli zapíše,
+řekne, u kolika písniček značkování Achordeon nerozluštil, takže o zastaralé
+dovednosti, nebo o asistentovi, který žádnou nikdy neměl, se dozvíte dopředu, ne
+až na stránce.

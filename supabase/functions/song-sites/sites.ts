@@ -5,5 +5,9 @@
 
 import { plnyzpevnik } from './plnyzpevnik.ts';
 import type { Site } from './site.ts';
+import { velkyzpevnik } from './velkyzpevnik.ts';
 
-export const SITES: ReadonlyMap<number, Site> = new Map([[1, plnyzpevnik]]);
+export const SITES: ReadonlyMap<number, Site> = new Map([
+  [1, plnyzpevnik],
+  [2, velkyzpevnik],
+]);

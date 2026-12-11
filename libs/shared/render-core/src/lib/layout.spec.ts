@@ -201,20 +201,19 @@ describe('layoutCore — assembly (§1, §5)', () => {
     expect(serif.styles.lyric.family).toBe(body.styles.lyric.family);
   });
 
-  it('omits chord glyphs under hideChords but keeps the reserved rows', () => {
+  it('lays the song out without its chord rows under hideChords', () => {
     const chorded = ast({
       blocks: [
         { lines: [{ text: 'a', chords: [{ raw: 'C', at: 0, valid: true }] }] },
       ],
     });
+    const plain = ast({ blocks: [{ lines: [{ text: 'a', chords: [] }] }] });
     const shown = layoutCore(chorded, settings, measure);
     const hidden = layoutCore(chorded, settings, measure, { hideChords: true });
     expect(shown.items.some((i) => i.role === 'chord')).toBe(true);
     expect(hidden.items.some((i) => i.role === 'chord')).toBe(false);
-    // lyric baseline identical ⇒ reflow-safe
-    expect(hidden.items.find((i) => i.role === 'lyric')?.y).toBeCloseTo(
-      shown.items.find((i) => i.role === 'lyric')?.y as number,
-    );
+    // The row is given back: the page is the one a chordless song would make.
+    expect(hidden.items).toEqual(layoutCore(plain, settings, measure).items);
   });
 
   it('asks the resolver for the faces the styles name', () => {

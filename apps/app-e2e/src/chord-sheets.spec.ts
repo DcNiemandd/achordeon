@@ -229,6 +229,29 @@ test.describe('the editor converts on a click', () => {
       .poll(() => text(page))
       .toBe('[B]jedna [F#]dva [Am]tři [Bb]čtyři');
   });
+
+  test('Remove chords takes them out of the selection only', async ({
+    page,
+  }) => {
+    await freshEditor(page);
+    await typeLines(page, '[C]jedna [G]dva\n[Am]tři [F]čtyři');
+
+    // The second line.
+    await page.keyboard.press('ControlOrMeta+End');
+    await page.keyboard.press('Shift+Home');
+
+    await page.getByTestId('remove-chords').click();
+    await expect.poll(() => text(page)).toBe('[C]jedna [G]dva\ntři čtyři');
+  });
+
+  // On a Czech or German layout the right Alt key is AltGr, which the browser
+  // reports as Ctrl+Alt. Where it types nothing, it is still Alt.
+  test('the right Alt key runs a shortcut too', async ({ page }) => {
+    await freshEditor(page);
+    await typeLines(page, 'Píseň');
+    await page.keyboard.press('Control+Alt+KeyT');
+    await expect.poll(() => text(page)).toBe('* Píseň');
+  });
 });
 
 test.describe('a chord sheet file', () => {
@@ -365,24 +388,55 @@ test.describe('download as ChordPro', () => {
 });
 
 test.describe('a song from a song site', () => {
-  const SITES = [{ site: 1, name: 'Test site', urlHint: 'site.example' }];
+  const SITES = [
+    { site: 1, name: 'Test site', urlHint: 'site.example' },
+    { site: 2, name: 'Other site', urlHint: 'other.example' },
+  ];
+  /** On both sites: two versions on the first, a chord sheet on the second. */
   const PLUCK = {
-    site: 1,
     title: 'Pluck',
     artist: 'Band',
-    text: '{title: Pluck}\n{artist: Band}\n[Am]First words\n',
     versions: [
       {
+        site: 1,
         label: 'Version 1',
         text: '{title: Pluck}\n{artist: Band}\n[Am]First words\n',
+        format: 'chordpro',
+        url: 'https://site.example/pluck',
       },
       {
+        site: 1,
         label: 'Capo 2',
         text: '{title: Pluck}\n{artist: Band}\n[C]Other words\n',
+        format: 'chordpro',
+        url: 'https://site.example/pluck',
+      },
+      {
+        site: 2,
+        label: '',
+        text: 'G\nSheet words\n',
+        format: 'chord-sheet',
+        url: 'https://other.example/band/pluck',
       },
     ],
-    format: 'chordpro',
-    url: 'https://site.example/pluck',
+  };
+  const FOUND = {
+    hits: [
+      {
+        title: 'Pluck',
+        artist: 'Band',
+        sources: [
+          { site: 1, id: 'pluck' },
+          { site: 2, id: 'band/pluck' },
+        ],
+      },
+      {
+        title: 'Strum',
+        artist: 'Band',
+        sources: [{ site: 2, id: 'band/strum' }],
+      },
+    ],
+    unavailable: [],
   };
 
   /**
@@ -423,16 +477,7 @@ test.describe('a song from a song site', () => {
   const ok = (body: { action: string }) => ({
     status: 200,
     body:
-      body.action === 'sites'
-        ? SITES
-        : body.action === 'search'
-          ? [
-              {
-                site: 1,
-                results: [{ id: 'pluck', title: 'Pluck', artist: 'Band' }],
-              },
-            ]
-          : PLUCK,
+      body.action === 'sites' ? SITES : body.action === 'find' ? FOUND : PLUCK,
   });
 
   test('search, preview, back to the same results, and import into the editor', async ({
@@ -445,12 +490,17 @@ test.describe('a song from a song site', () => {
     await page.getByTestId('song-site-query').fill('band');
     await page.getByTestId('song-site-search').click();
 
+    // One list: a song on both sites is one row with both tags (ADR-0020).
     const result = page.getByTestId('song-site-result');
-    await expect(result).toHaveCount(1);
-    await expect(page.getByTestId('song-site-group')).toContainText(
+    await expect(result).toHaveCount(2);
+    await expect(result.first().getByTestId('song-site-tag')).toHaveText([
       'Test site',
-    );
-    await result.click();
+      'Other site',
+    ]);
+    await expect(result.nth(1).getByTestId('song-site-tag')).toHaveText([
+      'Other site',
+    ]);
+    await result.first().click();
 
     // The preview replaces the search, it does not stack on it (Q18).
     const preview = page.getByTestId('song-preview-dialog');
@@ -458,18 +508,32 @@ test.describe('a song from a song site', () => {
     await expect(page.getByTestId('song-site-dialog')).toBeHidden();
     await expect(page.getByTestId('song-preview-source')).toHaveAttribute(
       'href',
-      PLUCK.url,
+      'https://site.example/pluck',
+    );
+
+    // Every site's versions in one picker, each led by its site; the link
+    // follows the version on show.
+    const version = page.getByTestId('song-preview-version');
+    await expect(version.locator('option')).toHaveText([
+      'Test site · Version 1',
+      'Test site · Capo 2',
+      'Other site',
+    ]);
+    await version.selectOption('2');
+    await expect(page.getByTestId('song-preview-source')).toHaveAttribute(
+      'href',
+      'https://other.example/band/pluck',
     );
 
     // Back is the same list, not a new search.
     await page.getByTestId('song-preview-back').click();
     await expect(page.getByTestId('song-site-query')).toHaveValue('band');
-    await expect(result).toHaveCount(1);
-    expect(calls['search']).toBe(1);
+    await expect(result).toHaveCount(2);
+    expect(calls['find']).toBe(1);
 
     // The second version is the one that comes in.
-    await result.click();
-    await page.getByTestId('song-preview-version').selectOption('1');
+    await result.first().click();
+    await version.selectOption('1');
     await page.getByTestId('song-preview-import').click();
 
     await expect(page).toHaveURL(/\/songs\/.+\/edit$/);
@@ -479,9 +543,109 @@ test.describe('a song from a song site', () => {
     await expect(row(page, 'Pluck – Band')).toHaveCount(1);
   });
 
+  /** Search for "band" and open the first result. */
+  async function openPreview(page: Page) {
+    await page.getByTestId('songs-song-site').click();
+    await page.getByTestId('song-site-query').fill('band');
+    await page.getByTestId('song-site-search').click();
+    await page.getByTestId('song-site-result').first().click();
+    await expect(page.getByTestId('song-preview-dialog')).toBeVisible();
+  }
+
+  test('Esc in the preview is Back, not Close', async ({ page }) => {
+    await songSites(page, ok);
+    await openPreview(page);
+
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('song-preview-dialog')).toBeHidden();
+    await expect(page.getByTestId('song-site-result')).toHaveCount(2);
+
+    // On the search, Esc still closes.
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('song-site-dialog')).toBeHidden();
+  });
+
+  test('browser back steps out one dialog at a time, staying in Songs', async ({
+    page,
+  }) => {
+    const calls = await songSites(page, ok);
+    const songs = page.url();
+    await openPreview(page);
+
+    await page.goBack();
+    await expect(page.getByTestId('song-preview-dialog')).toBeHidden();
+    await expect(page.getByTestId('song-site-result')).toHaveCount(2);
+    expect(calls['find']).toBe(1);
+
+    await page.goBack();
+    await expect(page.getByTestId('song-site-dialog')).toBeHidden();
+    expect(page.url()).toBe(songs);
+    await expect(page.getByTestId('songs-song-site')).toBeVisible();
+  });
+
+  test('a dialog closed from inside leaves no step behind in history', async ({
+    page,
+  }) => {
+    await songSites(page, ok);
+    await page.goto('settings');
+    await page.goto('songs');
+    await openPreview(page);
+
+    // Back in the dialog, then Cancel: one browser back now leaves Songs.
+    await page.getByTestId('song-preview-back').click();
+    await page.getByTestId('song-site-cancel').click();
+    await expect(page.getByTestId('song-site-dialog')).toBeHidden();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/settings/);
+  });
+
+  test('back from a song just imported is Songs, not the dialog', async ({
+    page,
+  }) => {
+    await songSites(page, ok);
+    await page.goto('settings');
+    await page.goto('songs');
+    const songs = page.url();
+    await openPreview(page);
+    await page.getByTestId('song-preview-import').click();
+    await expect(page).toHaveURL(/\/songs\/.+\/edit$/);
+
+    await page.goBack();
+    await expect(page).toHaveURL(songs);
+    await expect(page.getByTestId('song-site-dialog')).toBeHidden();
+    // No dialog steps left between Songs and where it was opened from.
+    await page.goBack();
+    await expect(page).toHaveURL(/\/settings/);
+  });
+
+  test('a site that fails is named above what the others found', async ({
+    page,
+  }) => {
+    await songSites(page, (body) =>
+      body.action === 'find'
+        ? {
+            status: 200,
+            body: {
+              hits: FOUND.hits.slice(1),
+              unavailable: [{ site: 1, reason: 'timeout' }],
+            },
+          }
+        : ok(body),
+    );
+
+    await page.getByTestId('songs-song-site').click();
+    await page.getByTestId('song-site-query').fill('band');
+    await page.getByTestId('song-site-search').click();
+
+    await expect(page.getByTestId('song-site-notice')).toHaveText(
+      'Test site took too long to answer.',
+    );
+    await expect(page.getByTestId('song-site-result')).toHaveCount(1);
+  });
+
   test('says so when the searches run out', async ({ page }) => {
     await songSites(page, (body) =>
-      body.action === 'search'
+      body.action === 'find'
         ? { status: 429, body: { reason: 'rate-limited' } }
         : ok(body),
     );

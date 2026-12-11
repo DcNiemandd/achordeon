@@ -45,14 +45,18 @@ describe('SongSiteService', () => {
 
   it('asks the function for the sites, a search, or one song', async () => {
     const songSites = service();
+    const sources = [
+      { site: 1, id: 'a/b' },
+      { site: 2, id: 'c/d' },
+    ];
     await songSites.sites();
-    await songSites.search('pohoda');
-    await songSites.song({ site: 1, id: 'a/b' });
+    await songSites.find('pohoda');
+    await songSites.song({ sources });
     await songSites.song({ url: 'https://example.com/x' });
     expect(invoke.mock.calls).toEqual([
       ['song-sites', { body: { action: 'sites' } }],
-      ['song-sites', { body: { action: 'search', q: 'pohoda' } }],
-      ['song-sites', { body: { action: 'song', site: 1, id: 'a/b' } }],
+      ['song-sites', { body: { action: 'find', q: 'pohoda' } }],
+      ['song-sites', { body: { action: 'song', sources } }],
       [
         'song-sites',
         { body: { action: 'song', url: 'https://example.com/x' } },
@@ -74,7 +78,7 @@ describe('SongSiteService', () => {
         data: null,
         error: httpError(status, reason),
       });
-      await expect(service().search('pohoda')).rejects.toEqual(
+      await expect(service().find('pohoda')).rejects.toEqual(
         new SongSiteError(expected as SongSiteError['reason']),
       );
     },

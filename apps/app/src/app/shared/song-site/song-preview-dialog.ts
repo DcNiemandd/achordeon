@@ -25,9 +25,11 @@ import { SongRender } from '../song-render/song-render';
   imports: [BlankPage, Button, Dialog, Icon, SongRender],
   template: `
     <app-dialog
-      size="large"
+      size="max"
       [title]="heading()"
+      [isEscapeBack]="true"
       data-testid="song-preview-dialog"
+      (back)="back.emit()"
       (closed)="closed.emit()"
     >
       <div class="preview">
@@ -90,7 +92,8 @@ import { SongRender } from '../song-render/song-render';
     </app-dialog>
   `,
   styles: `
-    /* The songbook's song preview: a large dialog whose body the page fills,
+    /* The songbook's song preview, but as big as the window allows: a max
+       dialog whose body the page fills,
        so the header and the actions never move. The source line sits on top. */
     .preview {
       display: flex;

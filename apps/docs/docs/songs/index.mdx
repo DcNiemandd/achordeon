@@ -1,5 +1,5 @@
 ---
-sidebar_position: 2
+sidebar_position: 400
 description: 'Write lyrics with chords and let Achordeon lay the sheet out for you. Search, sort and favourite your library, one song to a page.'
 ---
 
@@ -7,7 +7,12 @@ description: 'Write lyrics with chords and let Achordeon lay the sheet out for y
 
 This is the core part of the app. It takes away the hard part of making the sheets of lyrics and chords readable and pretty from users, by completely automating this process. This approach allows you to easily change lyrics, chords, or chord position, with rendered output always visible on the right side of the view.
 
-<Image alt="Showcase song render" />
+<Image
+  alt="Showcase song render"
+  src="/img/screenshot-song-render.png"
+
+shadow
+/>
 
 :::note[One song, one page]
 A song is meant to render onto a single page or screen with no scrolling while playing - picture a performer at a campfire reading off a phone while holding a guitar.
@@ -29,7 +34,7 @@ Possible actions for songs:
 - delete
 - duplicate
 - make favorite
-- [download](/export-import.mdx), which is also where [export](/export-import.mdx) lives, as a choice in its dialog
+- [download](/export-import/index.mdx), which is also where [export](/export-import/index.mdx) lives, as a choice in its dialog
 - edit
 
 Edit, rename and duplicate sit on the row. The rest, download and delete, are on the row's `⋯` menu, so a row is not a crowd of buttons.

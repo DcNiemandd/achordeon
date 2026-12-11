@@ -156,6 +156,9 @@ export class SongEditorPresenter {
   /** Set by every edit, cleared by a write. Cheaper and more honest than
    * diffing the song against itself on a timer. */
   private isDirty = false;
+  /** The fields edited here since the last save: a rebase onto a pulled
+   * version keeps these and takes the rest from the stored row. */
+  private readonly touched = new Set<'name' | 'settings'>();
 
   /**
    * Flush on the way out of the *page*, not just out of the route.
@@ -167,17 +170,36 @@ export class SongEditorPresenter {
    * (PRD-INFRASTRUCTURE.md §5), so the promise "local work is never lost" has to
    * survive the one exit the framework cannot see.
    *
-   * **Both events, because neither one fires everywhere.** `visibilitychange` to
-   * hidden is the last moment a mobile browser reliably gives you — a tab it kills
-   * in the background never gets an unload of any kind. `pagehide` covers the
-   * desktop close and reload, and the bfcache freeze, where visibility may not
-   * change at all. Flushing twice is free: `isDirty` makes the second a no-op.
+   * **Three events, because none of them fires everywhere.** `visibilitychange`
+   * to hidden is the last moment a mobile browser reliably gives you — a tab it
+   * kills in the background never gets an unload of any kind. `pagehide` covers
+   * the bfcache freeze, where visibility may not change at all. `beforeunload`
+   * covers the close, the reload and the address bar. Flushing three times is
+   * free: `isDirty` makes the rest a no-op.
    *
-   * It is fire-and-forget on purpose. The write is an IndexedDB transaction, which
-   * a browser will normally let commit while the page goes away; there is no
-   * synchronous way to store a song and nothing useful to do with a rejection at
-   * that point. Switching tabs mid-song therefore saves too — which is the right
-   * behaviour anyway, not a side effect to apologise for.
+   * **`beforeunload` is the one that earns its keep on a full page load**, and it
+   * is there because `pagehide` was measurably too late. The write is an
+   * IndexedDB transaction that Dexie issues a microtask after the handler
+   * returns; by `pagehide` the document is already being discarded, and a
+   * discarded document's in-flight transaction is not guaranteed to commit
+   * (Chrome says as much: do not use IndexedDB in unload handlers). `beforeunload`
+   * fires while the page is still fully alive and the navigation has not
+   * committed, which is the widest window this side of the teardown. It does not
+   * `preventDefault`: a browser confirm on every dirty exit is a worse promise
+   * than the one it would be protecting, and `WarnUnsynced` already owns that
+   * prompt for the question it actually belongs to.
+   *
+   * Widest window is not a guarantee, and the app reloads itself: the Update
+   * banner lives in the root shell, so pressing it from inside the editor takes
+   * `WarnUnsynced.reload()` straight through here with a debounce pending. The
+   * in-app route out — the rail — leaves the page alive to finish the write, and
+   * stays the only fully deterministic exit; the docs shots navigate that way on
+   * purpose (`apps/app-e2e/shots/manifest.ts`).
+   *
+   * It is fire-and-forget on purpose: there is no synchronous way to store a song
+   * and nothing useful to do with a rejection at that point. Switching tabs
+   * mid-song therefore saves too — which is the right behaviour anyway, not a
+   * side effect to apologise for.
    */
   private readonly flushOnHide = (): void => {
     if (this.document.visibilityState === 'hidden') {
@@ -187,20 +209,36 @@ export class SongEditorPresenter {
   private readonly flushOnPageHide = (): void => {
     void this.flushSave();
   };
+  private readonly flushOnBeforeUnload = (): void => {
+    void this.flushSave();
+  };
 
   constructor() {
+    const stopPulled = this.sync.onPulled((rows) => {
+      const id = this._song()?.id;
+      if (id && rows.songs.includes(id)) void this.rebase(id);
+    });
     this.document.addEventListener('visibilitychange', this.flushOnHide);
     this.document.defaultView?.addEventListener(
       'pagehide',
       this.flushOnPageHide,
     );
+    this.document.defaultView?.addEventListener(
+      'beforeunload',
+      this.flushOnBeforeUnload,
+    );
 
     inject(DestroyRef).onDestroy(() => {
+      stopPulled();
       this.reparser.cancel();
       this.document.removeEventListener('visibilitychange', this.flushOnHide);
       this.document.defaultView?.removeEventListener(
         'pagehide',
         this.flushOnPageHide,
+      );
+      this.document.defaultView?.removeEventListener(
+        'beforeunload',
+        this.flushOnBeforeUnload,
       );
       // Leaving the editor is a boundary: flush rather than drop. The pending
       // save is the last few hundred milliseconds of typing, and this is exactly
@@ -289,6 +327,7 @@ export class SongEditorPresenter {
       settings: settings as Song['settings'],
       updatedAt: Date.now(),
     });
+    this.touched.add('settings');
     // Settings are part of the song, and the same promise covers them: nothing
     // the user changes here needs a Save button (ADR-0001 — content and settings
     // are separate fields of one record, not separate documents).
@@ -315,6 +354,7 @@ export class SongEditorPresenter {
       return;
     }
     this._song.set({ ...song, name: trimmed, updatedAt: Date.now() });
+    this.touched.add('name');
     this.isDirty = true;
     this.scheduleSave();
   }
@@ -337,6 +377,9 @@ export class SongEditorPresenter {
    * change their mind, and undo is the editor's job (session-only, per CONTEXT).
    */
   private scheduleSave(): void {
+    // Unsaved typing is not in the database, so the sync cannot count it. The
+    // leave-page warning has to hear about it from here (ADR-0004).
+    this.sync.setEditPending(true);
     if (this.saveTimer !== null) {
       clearTimeout(this.saveTimer);
     }
@@ -351,9 +394,12 @@ export class SongEditorPresenter {
     }
     const song = this._song();
     if (!song || !this.isDirty) {
+      this.sync.setEditPending(false);
       return;
     }
+    const touched = [...this.touched];
     this.isDirty = false;
+    this.touched.clear();
 
     const content = this._content();
     // The parser cache is DERIVED, never authored (PRD-DOMAIN-MODEL §Song):
@@ -370,13 +416,54 @@ export class SongEditorPresenter {
     };
 
     this._song.set(saved);
-    await this.songs.upsert(saved);
+    try {
+      await this.songs.upsert(saved);
+    } catch (error) {
+      // The write failed (storage full, the database closed). The edit is still
+      // only on screen, so it stays unsaved: dirty, its fields still the user's
+      // over a pull, the leave-page warning up. The next save tries again.
+      this.isDirty = true;
+      for (const field of touched) this.touched.add(field);
+      console.error('Saving the song failed', error);
+      return;
+    }
+    // Only now: the write has set the sync's own flag (`pushSoon`), so the
+    // warning never drops between the typing and the saved row.
+    this.sync.setEditPending(false);
     // The explorer's window is sorted and filtered by things that just moved —
     // the name's neighbours, `changed`, the searched title.
     await this.songs.refresh();
     // A save is one of the coarse sync boundaries (ADR-0004) — schedule a
     // debounced push. No-op unless automatic sync is active.
     this.sync.pushSoon();
+  }
+
+  /**
+   * Take in the stored version of the open song after a pull wrote a newer one.
+   *
+   * With nothing pending, the editor simply shows the pulled song. With an edit
+   * pending, the edit stays: the text being typed, and a name or settings
+   * changed here; every other field comes from the pulled row. Either way the
+   * next save writes on top of the other device's version, not over it with the
+   * copy loaded before the pull.
+   */
+  private async rebase(id: string): Promise<void> {
+    const stored = await this.songs.byId(id);
+    const mine = this._song();
+    if (!stored || !mine || mine.id !== id) return;
+    if (stored.updatedAt <= mine.updatedAt) return;
+
+    if (!this.isDirty) {
+      this._song.set(stored);
+      this._content.set(stored.content);
+      this._ast.set(this.parser.parse(stored.content));
+      return;
+    }
+    this._song.set({
+      ...stored,
+      name: this.touched.has('name') ? mine.name : stored.name,
+      settings: this.touched.has('settings') ? mine.settings : stored.settings,
+    });
   }
 
   /**

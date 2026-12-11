@@ -106,8 +106,15 @@ function parsePress(spec: string): KeyPress {
  * usable: AltGr arrives as `ctrlKey && altKey`, which is how `[` and `]` are
  * typed — the very characters a song's content is made of. An `Alt+…` shortcut
  * that merely checked `altKey` would fire on every bracket.
+ *
+ * **Right Alt still counts as Alt where it types nothing.** On those layouts the
+ * right Alt key *is* AltGr, so without this an `Alt+…` shortcut works from the
+ * left Alt only. See {@link matchesAltGraph}.
  */
 export function matchesPress(press: KeyPress, event: KeyboardEvent): boolean {
+  if (isAltGraph(event) && press.isAlt && !press.isCtrl) {
+    return matchesAltGraph(press, event);
+  }
   if (
     press.isAlt !== event.altKey ||
     press.isCtrl !== event.ctrlKey ||
@@ -117,6 +124,42 @@ export function matchesPress(press: KeyPress, event: KeyboardEvent): boolean {
     return false;
   }
   return press.isChar ? event.key === press.token : event.code === press.token;
+}
+
+/**
+ * Right Alt held where the layout makes it AltGr: Windows reports it as Ctrl+Alt,
+ * Linux as the `AltGraph` modifier with no Alt at all.
+ */
+function isAltGraph(event: KeyboardEvent): boolean {
+  return (
+    (event.ctrlKey && event.altKey) ||
+    (typeof event.getModifierState === 'function' &&
+      event.getModifierState('AltGraph'))
+  );
+}
+
+/**
+ * An `Alt+…` press made with AltGr — taken only where AltGr types nothing.
+ *
+ * Where the layout puts a character on AltGr+key (Czech `]` on G, `&` on C, `#`
+ * on X), the press is that character and belongs to the text. Where it puts
+ * none, the browser reports the key's own letter — `t` for the T key — and the
+ * press is free to be the shortcut. A named key (`Enter`) types no character
+ * either way. A punctuation key is left alone: what it types unmodified differs
+ * from layout to layout, so there is no telling its own character from AltGr's.
+ */
+function matchesAltGraph(press: KeyPress, event: KeyboardEvent): boolean {
+  if (
+    press.isMeta !== event.metaKey ||
+    (press.isShift !== null && press.isShift !== event.shiftKey) ||
+    press.isChar ||
+    event.code !== press.token
+  ) {
+    return false;
+  }
+  if (event.key.length > 1) return true;
+  const letter = /^Key([A-Z])$/.exec(event.code);
+  return letter !== null && event.key.toUpperCase() === letter[1];
 }
 
 /** The strictest scope in a chord: a leader is only as free as its second key. */

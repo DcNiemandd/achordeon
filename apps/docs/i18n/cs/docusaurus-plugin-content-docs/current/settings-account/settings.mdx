@@ -1,0 +1,193 @@
+---
+sidebar_position: 100
+slug: /settings
+description: 'Všechna nastavení Achordeonu: profil a účet, způsob vykreslení písní a vzhled i chování samotné aplikace.'
+---
+
+# Nastavení
+
+:::note[Plánováno]
+
+- změna klávesových zkratek
+
+:::
+
+## Profil
+
+Tady je účet, a je to jediné místo v aplikaci, kde je. K čemu účet je a co dá
+který tier, má vlastní kapitolu: [Účet](/settings-account/account.mdx).
+
+Přihlášení a synchronizaci spravujete v této sekci:
+
+- Přihlášení / odhlášení a přidání druhého způsobu přihlášení ke stejnému účtu
+- Tlačítka pro synchronizaci s Google Diskem
+- _Premium:_ přepínač pro automatickou synchronizaci
+- Ruční synchronizace: zálohujte celou knihovnu do souboru, nebo ji ze souboru vraťte zpět
+
+Poslat pár písní někomu jinému je jiná práce. To je
+[export a import](/export-import/index.mdx) a žije to u písní, protože výběr toho, které
+písně, je celá ta věc. Nastavení tam odkazuje.
+
+:::note[Přístup k Disku se žádá zvlášť]
+Přihlášení přes Google Achordeonu nedá váš Disk. Toto oprávnění se vyžádá až
+poprvé, když zálohujete na Google Disk, a pokrývá jen samotný zálohovací soubor.
+Viz [váš účet a data Google](/settings-account/account-data.mdx#google-disk).
+:::
+
+## Aplikace
+
+- motiv: systémový, světlý, tmavý, _BUDOUCÍ: barvy_
+- tmavá stránka: vypnutá, dokud ji nezapnete. Se zapnutou se každá píseň, kterou
+  aplikace vykreslí, zobrazí světle na tmavém, dokud je tmavá i samotná aplikace: při
+  hraní, při sledování i v náhledech v Písních a Zpěvnících. Tlačítko **Tmavá
+  stránka** to přebije všude, kde je: v liště při hraní pro dané vystoupení,
+  v nabídce publika pro dané sledování a pod stranami zpěvníku pro danou knihu —
+  tiskový náhled přitom napíše, že už neukazuje tiskový výstup. Platí pro dané
+  zařízení a tisku, PDF, stažených souborů ani vašeho publika se nedotkne
+- jazyk: EN, CS
+- statistiky používání: vypnuté, dokud je nezapnete, a tentýž přepínač jako ten na
+  [Soukromí](/privacy.mdx#rozšířené-statistiky)
+- velikost panelů: jedna velikost všude, nebo ať si každý modul pamatuje, jak jste
+  mu rozdělené zobrazení nastavili, sám
+
+## Vykreslování
+
+Renderer vám umožňuje přizpůsobit výstup. Existuje globální nastavení a nastavení
+v rozsahu.
+
+Rozsah [`Písní`](/songs/editing.mdx#renderer). Ovládací prvky jsou seskupené do
+**Strany**, **Nadpisu**, **Písem** a **Akordů**:
+
+- _Strana_: měřítko (vlastní velikost textu, užitečné pro maximální využití strany), sloupce (pro opravdu dlouhé písně), poměr stran, odsazení (bílý okraj kolem písně), mezera mezi bloky (prostor mezi slokou a refrénem — zmenšit ji je často to, co dlouhou píseň dostane na jednu stranu, protože s měřítkem na Auto se místo, které uberete, vrátí jako větší text) a kde sedí píseň, která stranu nevyplní, vodorovně i svisle
+- _Nadpis_: poloha (nahoře na straně, nebo bokem podél kraje) a rozvržení (podnadpis pod nadpisem, nebo vedle něj)
+- _Písma_: písmo, kterým je vysázená samotná píseň — text, akordy a popisky — a písmo, které sdílejí nadpis s podnadpisem. Nadpisu lze říct, ať následuje píseň, což dělá, dokud neurčíte jinak. Každá volba je písmo, které tohle zařízení opravdu má, takže co vidíte, to PDF vytiskne
+- _Akordy_: tatáž barva, velikost a notace, jaké může nastavit zpěvník, zde pro jednu píseň
+
+Pár z těch řádků stojí za to znát blíž:
+
+- **Poměr stran** — výběr má čtyři police. _Toto zařízení_ nabízí **Podle této
+  obrazovky**, které změří zařízení, jež držíte v ruce, a uloží poměr, který naměřilo —
+  telefon si tak uloží třeba `131:284` a to znamená _ten telefon_ i potom, co se
+  nastavení sesynchronizuje na počítač; jeho protějšek **Podle této obrazovky, na
+  šířku** je totéž měření obrácené, což je způsob, jak dostat píseň na šířku, aniž
+  byste otáčeli zařízením se zamčenou orientací. _Papír_ je A4 a Letter. _Na výšku_
+  jde od `9:19.5` přes `3:4` až ke čtverci, _Na šířku_ od `21:9` po `4:3`. Každý
+  pojmenovaný poměr nese svá čísla přímo v popisku. Pod seznamem je volné pole: bere
+  poměr jako `3:4`, zlomek jako `3/4`, prosté číslo nebo slovo `A4` a odmítne cokoli,
+  co by renderer nedokázal vykreslit, místo aby uložilo hodnotu, která by potichu
+  nedělala nic
+- **Sloupce** jsou počet, který zadáte; kde se zlomí, volí renderer. Zlomí je vždy jen
+  mezi bloky, takže sloka se nikdy nerozřízne vejpůl, a vyváží je tak, aby nejvyšší
+  sloupec vyšel co nejnižší. Píseň napsaná jako jeden dlouhý blok nemá kde zlomit,
+  takže nastavit jí dva sloupce nezmění vůbec nic — volbu dá rendereru až prázdný
+  řádek. Tam, kde jsou řádky dlouhé, potřebují dva sloupce dvojnásobnou šířku a platí
+  za to měřítko, takže píseň vyjde menší, a ne větší
+- **Odsazení** jde od `0` do `4` po čtvrtinách a stejně jako mezera mezi bloky se měří
+  ve velikostech textu, ne v milimetrech, takže drží poměr, ať je píseň vytištěná
+  jakkoli velká. `0` dovede píseň až ke kraji papíru
+- **Umístění obsahu** — ty dva řádky, které říkají, kde píseň sedí — neudělá nic
+  s písní, která už svou stranu vyplňuje: nezbývá žádné místo, kam ji umístit
+- **Velikost akordů** stojí výšku. Akord jede ve vlastním řádku nad řádkem, ke kterému
+  patří, a ten řádek je tak vysoký jako akordy v něm — zvětšit je tedy znamená vyšší
+  píseň, a měřítko na to odpoví tím, že vykreslí všechno menší
+
+Jedna píseň může přepsat cokoli. Zpěvník nese jen těch pár sdílených níže.
+
+:::note[Jedna píseň, jedna strana]
+Nastavení vykreslování existují proto, aby se obsah vešel na jednu stranu.
+:::
+
+Rozsah `Zpěvníků`:
+
+- mezera mezi bloky: prostor mezi bloky, nastavený jednou pro každou píseň v knize
+- barva akordů
+- velikost akordů
+- notace akordů: anglická (C, D, B) nebo německá (H pro B, B pro B♭). Mění to, jak se akordy **tisknou**, ale vaše píseň zůstane přesně tak, jak jste ji napsali, takže přepnutí zpět nic dalšího nezmění. `[H]` bylo vždy chápáno jako B, ať zvolíte cokoli, a anglická notace ho jen vytiskne jako `B`, takže píseň, která obě zápisy míchá, vyjde v jednom jazyce tak či tak. Jediné, co zápis vepíše zpět do textu, je transpozice, a vepíše ten, který má píseň sama: v německé písni se akord, který padne na B, zapíše jako `[H]`. Výjimkou je B s béčkem, které v textu zůstává `Bb` — holé `B` je v souboru pro každého čtenáře B, takže vepsat zpátky tištěný zápis by akord při dalším čtení posunulo o půltón. Vytiskne se jako `B` tak jako tak. Editor na nesoulad upozorní i sám: `[H]` v písni nastavené na angličtinu, nebo `[B]` v písni nastavené na němčinu, dostane vlnovku, která říká, jaký název stránka vytiskne místo něj.
+- font písně: písmo, kterým se sázejí samotné písně. Nastavte jej na zpěvníku a každá píseň v něm jej převezme.
+- font nadpisu: písmo, kterým se sází nadpis a podnadpis: vlastní font písně, nebo kterékoli jiné. Nastavte jej na zpěvníku a každá píseň v něm jej převezme.
+
+## Knihovna písem
+
+Nastavení ▸ Knihovna písem vypisuje všechna písma, kterými na tomhle zařízení můžete
+psát písně — ta, která Achordeon přináší, i ta, která si přidáte sami.
+
+**Přidat písmo** hledá v Google Fonts podle názvu — vyberete výsledek a přidá se — a
+vezme i soubor `.ttf`, nebo odkaz. Odkazem může být vkládací adresa,
+kterou nabízí Google Fonts, nebo přímá adresa souboru `.ttf` na jsDelivr či
+raw.githubusercontent.com. Tak či tak se písmo **jednou stáhne a zůstane v zařízení**,
+takže od té chvíle funguje offline a při čtení písně se nic nestahuje.
+
+Hledání čte rejstřík katalogu Google Fonts, který je součástí aplikace — Googlu se
+neptá — takže se seznam zužuje, jak píšete, a žádné tlačítko Hledat tu není.
+Nejkratší dotaz, na který odpoví, jsou dvě písmena; kratší by odpovídal skoro celému
+katalogu a neříkal by nic. Pod každým názvem stojí, co vám instalace dá, spočítané
+ze čtyř řezů, o které umí píseň požádat — `4 ze 4 řezů`, `2 ze 4 řezů` — a řečené
+přesně týmiž slovy, jakými to potom řekne řádek v knihovně. Když se rejstřík načíst
+nepodaří, dialog to napíše tam, kde by byly výsledky, a zbylé dvě cesty dovnitř
+fungují dál.
+
+Co je dobré vědět:
+
+- **Jeden soubor je jeden řez.** Přidáním základního nepřidáte tučný — ten přidejte
+  jako druhý soubor. Řez, který nikdy nepřidáte, se půjčí z jiného písma a Nastavení
+  řekne z kterého; můžete změnit, odkud se půjčuje.
+- **Variabilní písmo se počítá jako jeden řez**, ten výchozí. Jeden variabilní soubor
+  nese celou škálu tučností a prohlížeč umí vykreslit kteroukoli z nich, jenže PDF ne —
+  a Achordeon vám na obrazovce neukáže to, co neumí vytisknout. Řádek to rovnou řekne,
+  místo aby počet vypadal jako nedotažené stažení — proto může rodina, která na webu
+  Google Fonts nabízí devět tučností, přistát tady jako jediný řez.
+- **Odkud se chybějící řez půjčí** má vlastní řádek, třetí ve skupině **Písma**
+  v nastavení vykreslování. Začíná na Roboto Mono, písmu, kterým je vysázená sama
+  aplikace, které má všechny čtyři řezy a v zařízení už je; půjčit může jen písmo,
+  kterému nechybí žádný řez. Dokud písmu písně nic nechybí, je řádek zašedlý, ne
+  skrytý, takže výběr písma nikdy neuhne panelu pod kurzorem. Proč vůbec je: bez něj
+  by se kurzíva na obrazovce naklonila, ale z PDF by vyšla rovná — prohlížeč sklon
+  z běžného řezu předstírá, PDF takový trik nemá.
+- **Z vkládacího odkazu se čte jen dotazová část.** Ta je seznamem rodin, které jste
+  na webu Google Fonts vybrali, takže odkaz jmenující čtyři rodiny přidá všechny
+  čtyři.
+- **Písmo zůstává v zařízení, do kterého jste ho přidali.** Cestuje v [záloze](#záloha),
+  protože ta je celá vaše knihovna. **Necestuje** v [exportu](/export-import/index.mdx) —
+  v něm se pošle jen název písma, aby ten, kdo soubor otevře, věděl, co si má
+  nainstalovat. Samotné písmo v exportu nikdy není.
+- **Odebrat písmo je bezpečné.** Písně, které ho používají, se vrátí k výchozímu písmu
+  a k tomuto se vrátí, jakmile ho přidáte znovu.
+- **Pouze TrueType.** Soubory `.otf` se odmítnou, protože polovina z nich nese obrysy,
+  které by PDF nevytisklo — a písmo, které vypadalo správně na obrazovce a špatně
+  vyšlo z tiskárny, je právě to selhání, které stojí za to odmítnout dopředu.
+- **Ta čtyři, která Achordeon přináší, pokrývají latinku.** Jsou na ni oříznutá, aby
+  bylo stahování malé, takže píseň psaná rusky nebo řecky vytiskne prázdné rámečky.
+  Přidejte písmo, které ta písmena má, a vytisknou se.
+
+## Záloha
+
+Uložte si celou knihovnu a později ji vraťte zpět. Toto je celá databáze, ne výběr,
+na rozdíl od [exportu](/export-import/index.mdx) pár písní ke sdílení.
+
+Záloha může být na dvou místech a je to pořád táž záloha:
+
+- **soubor**, který si uložíte, kam si ukládáte soubory
+- **váš Google Disk**, pokud soubor nechcete držet sami
+
+Když zálohu vracíte zpět, aplikace se zeptá, co s ní má udělat, protože záloha
+slouží dvěma věcem:
+
+- **Přidat do knihovny**: písně a zpěvníky ze zálohy se položí vedle vašich. Kde
+  máte obojí, vyhraje novější. Vašeho nastavení se to nedotkne.
+- **Nahradit všechno**: knihovna se vrátí přesně do stavu, v jakém je v záloze.
+  Cokoli, co v záloze není, bude ztraceno, včetně vašeho nastavení.
+
+Otázka je stejná, ať záloha přišla ze souboru, nebo z Disku, a stejná je i odpověď.
+
+:::note[Obvykle chcete Přidat]
+Nahrazení slouží k tomu, vrátit počítač do původního stavu. Pokud jde jen o písně
+ze staré zálohy, Přidat vám je vrátí, aniž by sáhlo na cokoli, co jste mezitím
+napsali.
+:::
+
+:::note[Záloha není synchronizace]
+Synchronizace průběžně udržuje jednu knihovnu stejnou na každém zařízení, kde jste
+přihlášeni, a žádný soubor v tom nefiguruje. Záloha je kopie, kterou si uděláte
+a sami zvolíte, kdy ji vrátíte zpět. Synchronizace poslušně přenese i smazání na
+vaše ostatní zařízení. Záloha je to, co tu píseň má potom pořád.
+:::
