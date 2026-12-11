@@ -160,7 +160,6 @@ export class SyncService {
     try {
       const runStart = Date.now();
       const watermark = await this.readWatermark();
-      const local = await snapshotFromDb(this.db);
 
       const remote = this.ingest(await this.supabaseBackend.pull(watermark));
       if (remote !== null) {
@@ -168,7 +167,16 @@ export class SyncService {
         await this.reflectInStores(won);
       }
 
-      const changed = changedSince(local.data, watermark);
+      // Read AFTER the pull is applied, not before it went out: what goes up is
+      // what this device holds now, edits made during the pull included, and a
+      // row the remote just beat is the remote's copy, which it already has.
+      // Pushing the pre-pull read sent the stale local version over the newer
+      // one in the cloud, and brought back songs another device had deleted.
+      const local = await snapshotFromDb(this.db);
+      const changed = withoutRemote(
+        changedSince(local.data, watermark),
+        remote?.data,
+      );
       if (hasRows(changed)) {
         await this.supabaseBackend.push({ ...local, data: changed });
       }
@@ -435,6 +443,24 @@ export function changedSince(data: SnapshotData, since: number): SnapshotData {
     user: data.user.filter((r) => r.updatedAt > since),
     songs: data.songs.filter((r) => r.updatedAt > since),
     songbooks: data.songbooks.filter((r) => r.updatedAt > since),
+  };
+}
+
+/** Drop the rows the pull already carried at the same or a newer version: the
+ * cloud holds them, so sending them back is at best a wasted write. */
+function withoutRemote(
+  changed: SnapshotData,
+  remote: SnapshotData | undefined,
+): SnapshotData {
+  if (!remote) return changed;
+  const keep = <T extends BaseRecord>(rows: T[], theirs: readonly T[]): T[] => {
+    const at = new Map(theirs.map((r) => [r.id, r.updatedAt]));
+    return rows.filter((r) => !(r.updatedAt <= (at.get(r.id) ?? -Infinity)));
+  };
+  return {
+    user: keep(changed.user, remote.user),
+    songs: keep(changed.songs, remote.songs),
+    songbooks: keep(changed.songbooks, remote.songbooks),
   };
 }
 

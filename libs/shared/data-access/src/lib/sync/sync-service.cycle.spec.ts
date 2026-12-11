@@ -128,6 +128,43 @@ describe('SyncService — one cycle against concurrent writes', () => {
     expect(stored?.updatedAt).toBe(starredAt);
   });
 
+  // The remote won the merge, so the local copy is the stale one: pushing it
+  // would put the older version over the newer in the cloud, or bring a song
+  // another device deleted back to life.
+  it('does not push a local row the remote just beat', async () => {
+    const { db, backend, sync } = await setup();
+    await sync.init();
+    const t = Date.now();
+    await db.songs.put(song('a', t + 1000, { name: 'mine' }));
+    await db.songs.put(song('b', t + 1000));
+
+    backend.pushed.length = 0;
+    backend.next = envelope({
+      songs: [song('a', t + 2000, { name: 'theirs', deletedAt: t + 2000 })],
+    });
+    await sync.syncNow();
+
+    const sent = backend.pushed.flatMap((p) => p.data.songs.map((s) => s.id));
+    expect(sent).toEqual(['b']);
+    expect((await db.songs.get('a'))?.deletedAt).toBe(t + 2000);
+  });
+
+  it('pushes a write made while the pull was on the network', async () => {
+    const { backend, sync, songs } = await setup();
+    await sync.init();
+
+    backend.pushed.length = 0;
+    backend.hold();
+    const cycle = sync.syncNow();
+    await settle();
+    await songs.upsert(song('late', Date.now() + 1000));
+    backend.open();
+    await cycle;
+
+    const sent = backend.pushed.flatMap((p) => p.data.songs.map((s) => s.id));
+    expect(sent).toContain('late');
+  });
+
   it('still takes a newer remote row', async () => {
     const { db, backend, sync } = await setup();
     await db.songs.put(song('a', 100));
