@@ -186,6 +186,27 @@ describe('SyncService — one cycle against concurrent writes', () => {
     expect(backend.asked).toEqual([0, 0]);
   });
 
+  // Leaving the window flushes. When a cycle was already running, the flush was
+  // dropped, and that cycle had read the library before the last edit: the
+  // edit stayed here until some later focus, blur or write.
+  it('runs a sync asked for during a running one, after it', async () => {
+    const { backend, sync, songs } = await setup();
+    await sync.init();
+
+    backend.pushed.length = 0;
+    backend.hold();
+    const cycle = sync.syncNow();
+    await settle();
+    await songs.upsert(song('late', Date.now() + 1000));
+    const flushed = sync.flush();
+    backend.open();
+    await Promise.all([cycle, flushed]);
+
+    expect(backend.pulls).toBe(3);
+    const sent = backend.pushed.flatMap((p) => p.data.songs.map((s) => s.id));
+    expect(sent).toContain('late');
+  });
+
   it('still takes a newer remote row', async () => {
     const { db, backend, sync } = await setup();
     await db.songs.put(song('a', 100));

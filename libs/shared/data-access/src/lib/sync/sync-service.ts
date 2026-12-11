@@ -89,6 +89,10 @@ export class SyncService {
   );
 
   private pushTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The cycle running now (with any reruns it owes), or null. */
+  private cycle: Promise<void> | null = null;
+  /** Someone asked for a sync while `cycle` ran: run one more. */
+  private isRerunAsked = false;
   private started = false;
 
   /**
@@ -154,11 +158,33 @@ export class SyncService {
 
   /**
    * One full automatic-sync cycle: pull remote changes and merge them in, then
-   * push local changes out. No-op unless sync is active. Serialised — a second
-   * call while one runs is dropped, since the running one already covers "now".
+   * push local changes out. No-op unless sync is active.
+   *
+   * Serialised, and **a call during a running cycle runs once more after it**,
+   * rather than being dropped. The running cycle read the library at some point
+   * in the past, so it does not cover "now": a flush on leaving the window, or
+   * the debounced push of an edit made mid-cycle, would otherwise wait for the
+   * next focus, blur or write. Any number of calls in the meantime make one more
+   * cycle, and every caller's promise settles when that one is done.
    */
-  async syncNow(): Promise<void> {
-    if (!this.isActive() || this._status() === 'syncing') return;
+  syncNow(): Promise<void> {
+    if (!this.isActive()) return Promise.resolve();
+    if (this.cycle) {
+      this.isRerunAsked = true;
+      return this.cycle;
+    }
+    this.cycle = this.runCycles().finally(() => (this.cycle = null));
+    return this.cycle;
+  }
+
+  private async runCycles(): Promise<void> {
+    do {
+      this.isRerunAsked = false;
+      await this.runCycle();
+    } while (this.isRerunAsked && this.isActive());
+  }
+
+  private async runCycle(): Promise<void> {
     this._status.set('syncing');
     this._lastError.set(null);
     try {
