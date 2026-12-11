@@ -20,7 +20,6 @@ import {
   rowToSong,
   rowToSongbook,
   songToRow,
-  songbookEntryRows,
   songbookToRow,
   userToProfilePatch,
   type ProfileRow,
@@ -195,22 +194,17 @@ export class SupabaseSyncBackend implements SyncBackend {
       if (error) throw error;
     }
 
+    // One call per book: the row and its whole slot list in one transaction
+    // (`push_songbook`), so no one ever reads the book with its entries half
+    // replaced. Entries are ordered and a `song_id` may repeat, so the list is
+    // rewritten whole rather than diffed. A book refused as older keeps the
+    // entries of the version that won.
     for (const book of songbooks) {
-      const { error } = await client
-        .from('songbooks')
-        .upsert(songbookToRow(book));
+      const { error } = await client.rpc('push_songbook', {
+        book: songbookToRow(book),
+        entries: book.entries,
+      });
       if (error) throw error;
-      // Replace the whole slot list for a changed songbook: entries are ordered
-      // and a `song_id` may repeat, so a positional diff is not worth it —
-      // clear-and-reinsert is the honest write of "these are its entries now".
-      await client.from('songbook_songs').delete().eq('songbook_id', book.id);
-      const entryRows = songbookEntryRows(book);
-      if (entryRows.length > 0) {
-        const { error: e2 } = await client
-          .from('songbook_songs')
-          .insert(entryRows);
-        if (e2) throw e2;
-      }
     }
 
     // The account row: upsert only the columns we own — `plan` is deliberately

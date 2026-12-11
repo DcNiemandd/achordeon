@@ -1,4 +1,13 @@
-import { pageAll } from './supabase-backend';
+import { TestBed } from '@angular/core/testing';
+import {
+  ACHORDEON_URL,
+  SCHEMA_VERSION,
+  type Songbook,
+} from '@achordeon/shared/domain';
+import { AuthService } from '../auth/auth-service';
+import { SupabaseService } from '../lobby/supabase-client';
+import { pageAll, SupabaseSyncBackend } from './supabase-backend';
+import { songbookToRow } from './supabase-mapping';
 
 describe('pageAll', () => {
   // The server cuts every response at max_rows without saying so. A pull that
@@ -18,5 +27,63 @@ describe('pageAll', () => {
     await expect(
       pageAll(async () => ({ data: null, error: failure })),
     ).rejects.toBe(failure);
+  });
+});
+
+describe('SupabaseSyncBackend.push', () => {
+  // Three requests (row, delete entries, insert entries) left the book empty in
+  // the cloud between the second and the third, or for good if the connection
+  // dropped there. One call is one transaction.
+  it('writes a songbook and its entries in one call', async () => {
+    const calls: string[] = [];
+    const rpc = jest.fn(async (name: string) => {
+      calls.push(`rpc ${name}`);
+      return { error: null };
+    });
+    const client = {
+      rpc,
+      from: (table: string) => {
+        calls.push(`from ${table}`);
+        const chain = {
+          upsert: async () => ({ error: null }),
+          insert: async () => ({ error: null }),
+          delete: () => ({ eq: async () => ({ error: null }) }),
+        };
+        return chain;
+      },
+    };
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: SupabaseService, useValue: { client: async () => client } },
+        { provide: AuthService, useValue: { user: () => ({ id: 'uid' }) } },
+      ],
+    });
+    const backend = TestBed.inject(SupabaseSyncBackend);
+    const book: Songbook = {
+      id: 'book-1',
+      name: 'Book',
+      title: '',
+      subtitle: '',
+      author: '',
+      settings: {},
+      entries: ['s1', 's2', 's1'],
+      createdAt: 1,
+      updatedAt: 2,
+      deletedAt: null,
+    };
+
+    await backend.push({
+      app: ACHORDEON_URL,
+      schemaVersion: SCHEMA_VERSION,
+      deviceId: 'd',
+      updatedAt: 2,
+      data: { user: [], songs: [], songbooks: [book] },
+    });
+
+    expect(calls).toEqual(['rpc push_songbook']);
+    expect(rpc).toHaveBeenCalledWith('push_songbook', {
+      book: songbookToRow(book),
+      entries: ['s1', 's2', 's1'],
+    });
   });
 });
