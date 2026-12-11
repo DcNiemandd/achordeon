@@ -373,7 +373,10 @@ const config: Config = {
   // at runtime, and this is how a build-time env reaches the browser.
   customFields: { appLink, goatcounterUrl },
 
-  clientModules: ['./src/clientModules/stats.ts'],
+  clientModules: [
+    './src/clientModules/stats.ts',
+    './src/clientModules/fonts.ts',
+  ],
 
   organizationName: 'dcniemandd',
   projectName: 'achordeon',
@@ -450,13 +453,11 @@ const config: Config = {
     },
     navbar: {
       title: 'Achordeon',
-      // The bold cut of the mark, not `icons/icon.svg`: the navbar renders the
-      // logo at 2rem, where the full mark's six 1.5px rows smudge into a haze —
-      // the same reason that cut exists for the 16px tab strip. One file, both
-      // jobs; `tools/gen-app-icons.mjs` in the app emits it.
+      // The full mark, the app's own `icons/icon.svg`, not the bold cut drawn
+      // for the 16px tab strip. `tools/gen-app-icons.mjs` in the app emits it.
       logo: {
         alt: 'Achordeon',
-        src: 'img/favicon.svg',
+        src: 'img/logo.svg',
       },
       items: [
         {
@@ -469,6 +470,8 @@ const config: Config = {
           href: appLink,
           label: 'Launch App',
           position: 'right',
+          // Drawn as a button in `custom.css`: the one call to action up here.
+          className: 'navbar-cta',
         },
         // Off in a bare single-locale dev server, and for a sharper reason than
         // tidiness: there the switch cannot work and does not fail quietly.

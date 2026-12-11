@@ -123,6 +123,8 @@ function main() {
   mkdirSync(DOCS_OUT, { recursive: true });
   writeFileSync(resolve(DOCS_OUT, 'favicon.ico'), faviconIco);
   writeFileSync(resolve(DOCS_OUT, 'favicon.svg'), faviconSvg);
+  // The full mark for the docs navbar, beside the bold cut the tab strip gets.
+  writeFileSync(resolve(DOCS_OUT, 'logo.svg'), svg({ radius: PLATE_RADIUS }));
   // Without these the docs had only the bold 16–48px cut, and anything wanting
   // a large icon scaled that up. `docusaurus.config.ts` links them.
   for (const { name, data } of largeIcons) {

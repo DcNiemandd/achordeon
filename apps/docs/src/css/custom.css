@@ -34,6 +34,22 @@
   --ifm-toc-border-color: #dcdcdc;
   --ifm-navbar-background-color: #ffffff;
   --ifm-footer-background-color: #f5f5f5;
+
+  /* Exo (`clientModules/fonts.ts`) on the site's chrome and headings. */
+  --achordeon-display-font:
+    'Exo Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --ifm-heading-font-family: var(--achordeon-display-font);
+
+  /*
+   * The "open the app" buttons (navbar and landing hero): white on the brand
+   * red, the SAME in both modes. Not `--ifm-color-primary`: in dark mode that
+   * lifts to 55% lightness, where white text is 3.7:1 and fails AA. At 40% it is
+   * 6.0:1, and the hover at 36% is 7.0:1. Against the dark navbar the button
+   * itself still stands out at 3.2:1.
+   */
+  --achordeon-cta-bg: hsl(11 80% 40%);
+  --achordeon-cta-bg-hover: hsl(11 80% 36%);
+  --achordeon-cta-text: #ffffff;
 }
 
 /* For readability concerns, you should choose a lighter palette in dark mode. */
@@ -58,6 +74,51 @@
   --ifm-toc-border-color: #2e3236;
   --ifm-navbar-background-color: #16181a;
   --ifm-footer-background-color: #101214;
+}
+
+/*
+ * Exo on everything around the docs content: the navbar, the sidebar (and the
+ * mobile drawer, which is a `.menu` too) and the footer. Docs body text keeps
+ * the system face for now. Headings take Exo from `--ifm-heading-font-family`.
+ */
+.navbar,
+.menu,
+.footer {
+  font-family: var(--achordeon-display-font);
+}
+
+/*
+ * The mobile drawer: bigger text, taller rows and more room between them, so
+ * every item is an easy thumb target. Both of its panels, the main menu and the
+ * docs sidebar it slides over to. Scoped to `.navbar-sidebar`, so the desktop
+ * sidebar keeps its compact list.
+ */
+.navbar-sidebar .menu__link,
+.navbar-sidebar__back {
+  font-size: 1.25rem;
+  padding: 0.75rem 1rem;
+}
+
+.navbar-sidebar .menu__list-item:not(:first-child) {
+  margin-top: 0.5rem;
+}
+
+/*
+ * "Launch App" as a button, the one call to action in the navbar. Only the
+ * desktop item: in the mobile drawer it stays a plain menu link. The external
+ * link icon stays, in the button's white: it says the app opens in a new tab.
+ */
+.navbar__link.navbar-cta {
+  margin-right: 0.5rem;
+  padding: 0.3rem 0.9rem;
+  border-radius: var(--ifm-button-border-radius);
+  background: var(--achordeon-cta-bg);
+  color: var(--achordeon-cta-text);
+}
+
+.navbar__link.navbar-cta:hover {
+  background: var(--achordeon-cta-bg-hover);
+  color: var(--achordeon-cta-text);
 }
 
 /*
