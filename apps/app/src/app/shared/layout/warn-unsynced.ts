@@ -3,16 +3,17 @@
 //
 // With no live channel (ADR-0004: handoff, not concurrent), an un-synced PC means
 // the phone won't have the change. So when local edits have NOT reached the cloud
-// for a sync-on user, closing or reloading the tab prompts a confirm. This is the
-// browser half; the in-app half is `SyncService.flush()` on blur, which pushes
-// before a same-tab navigation could ever strand the work.
+// for a sync-on user, closing or reloading the tab prompts a confirm. So does
+// typing the editor has not saved yet, for everyone: that is lost outright.
+// This is the browser half; the in-app half is `SyncService.flush()` on blur,
+// which pushes before a same-tab navigation could ever strand the work.
 
 import { DOCUMENT, Injectable, effect, inject } from '@angular/core';
 
 /**
  * Registers a `beforeunload` guard driven by an accessor, so it stays in
  * `app/shared` under the import ladder (§3) and never imports SyncService — the
- * shell wires it to `sync.hasUnsynced()`, mirroring `ThemeApplier`.
+ * shell wires it to `sync.hasWorkAtRisk()`, mirroring `ThemeApplier`.
  *
  * It also owns the other half of the question — which unloads are the app's own
  * (`reload`, `expectUnload`) — because that is the same decision seen from the

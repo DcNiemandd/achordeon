@@ -139,13 +139,29 @@ describe('SyncService — following the account', () => {
     expect(t.sync.hasUnsynced()).toBe(false);
   });
 
-  it('does not warn about unsaved typing when sync is off', async () => {
+  // Without sync, typing inside the save debounce, or after a failed save, was
+  // lost on close with no warning at all: the warning only asked about the cloud.
+  it('warns about unsaved typing when sync is off, but not as unsynced', async () => {
     const t = await setup({ uid: null, isPro: false });
     await t.sync.init();
 
     t.sync.setEditPending(true);
 
     expect(t.sync.hasUnsynced()).toBe(false);
+    expect(t.sync.hasWorkAtRisk()).toBe(true);
+
+    t.sync.setEditPending(false);
+    expect(t.sync.hasWorkAtRisk()).toBe(false);
+  });
+
+  it('warns about rows the cloud has not seen', async () => {
+    const t = await setup({ uid: 'uid', isPro: true });
+    await t.sync.init();
+    await settle();
+
+    t.sync.pushSoon();
+
+    expect(t.sync.hasWorkAtRisk()).toBe(true);
   });
 
   // The save lands and the flag recounts from the database, which takes a read.

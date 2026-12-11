@@ -114,6 +114,12 @@ export class SyncService {
   readonly hasUnsynced = computed(
     () => this._hasUnsynced() || (this._isEditPending() && this.isActive()),
   );
+  /** Leaving now would lose something: work the cloud has not seen, or typing
+   * not even saved on this device yet. The second holds with sync off too, so
+   * this, not `hasUnsynced`, is what the leave-page warning asks. */
+  readonly hasWorkAtRisk = computed(
+    () => this.hasUnsynced() || this._isEditPending(),
+  );
 
   /** Automatic Supabase sync is live right now — signed in, paid, toggle on, and
    * the local library is this account's to sync. A library owned by a different
