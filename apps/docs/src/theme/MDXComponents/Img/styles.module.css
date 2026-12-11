@@ -1,24 +1,43 @@
+/* Every image sits in the middle of the column: a narrow one (a dialog, a
+   phone menu) would otherwise hang off the left edge. It is a block of its own,
+   not text in a paragraph, so it takes a paragraph's bottom margin itself:
+   Infima gives one to <p> and lists, never to an image. */
 .img {
+  display: block;
   height: auto;
+  margin: 0 auto var(--ifm-paragraph-margin-bottom);
 }
 
-/* A soft lift for images that float on the page (a song render is mostly white,
-   so without it the edges vanish into the page). Rounded to match the app's own
+/* Inside the zoom button the button carries the margin, so the empty strip
+   under the picture is not a place to click. */
+.trigger .img {
+  margin-bottom: 0;
+}
+
+/* A short, hard lift for images that float on the page (a song render is mostly
+   white, so without it the edges vanish into the page). Two layers: a faint one
+   all round, so the top edge shows too, and the drop below. Rounded to match the app's own
    surfaces; the shadow deepens in dark mode where a light image needs more. */
 .shadow {
   border-radius: 8px;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.15);
+  box-shadow:
+    0 0 3px rgba(0, 0, 0, 0.14),
+    0 2px 6px rgba(0, 0, 0, 0.22);
 }
 
 [data-theme='dark'] .shadow {
-  box-shadow: 0 4px 28px rgba(0, 0, 0, 0.55);
+  box-shadow:
+    0 0 4px rgba(0, 0, 0, 0.5),
+    0 2px 8px rgba(0, 0, 0, 0.6);
 }
 
 /* The image itself stays the thing you click; the button is only a hit area,
    so it keeps none of a button's own box. */
 .trigger {
-  display: inline-block;
+  display: block;
+  width: fit-content;
   max-width: 100%;
+  margin: 0 auto var(--ifm-paragraph-margin-bottom);
   padding: 0;
   border: 0;
   background: none;

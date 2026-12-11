@@ -42,14 +42,15 @@ between them is carried across exactly as you typed it. The spelling follows the
 direction you pressed: up prefers sharps, down prefers flats, so `A` up is `A#`
 and `B` down is `Bb`.
 
-:::note[The chord button has three states]
+### The chord button has three states
+
 Pressing it off a chord brackets the selection, or opens an empty `[]` for you to type
 into when nothing is selected. Pressing it with the caret already in a chord makes that
 chord [inline](./syntax.mdx#inline-chords), and pressing it once more takes the brackets
 off again - so three presses come back to where you started.
-:::
 
-:::note[Valid chord]
+### Valid chord
+
 A valid chord is a root + accidental + quality, with an optional `/bass`. Brackets that are not a valid chord are never transposed.
 
 The editor marks them for you with a dotted underline, and hovering explains that the text
@@ -57,9 +58,9 @@ prints exactly as written. It reads every name in a bracket, so the `Gmimi` in
 `[Em Am Gmimi]` is underlined on its own while the two chords beside it are not. It is not
 a warning - `[Solo]` and `[x2]` are meant to be written that way - but it is how you spot a
 chord you mistyped.
-:::
 
-:::note
+### Keyboard shortcuts
+
 Every action here has a keyboard shortcut, i.e. `alt + c` for inserting chord. There are
 two kinds: `alt` + a key acts on the text under the cursor and works while you are
 writing, while a bare key like `n` or `g` then `s` only works where you are not typing.
@@ -67,19 +68,18 @@ Press `?` - or `g` then `h`, which is the same key on every layout - for the lis
 shortcut the screen you are on has. That list is the one to trust, so this page does not
 repeat it. Every button names its own key at the end of its tooltip, and Settings > About
 opens the same list.
+
+:::note[Planned]
+
+Rebinding the shortcuts in settings is planned. The keys are fixed for now.
+
 :::
 
-:::note[Pasting a chord sheet]
+### Pasting a chord sheet
 
 Paste a song copied from a website or a file, and if it looks like a chord sheet, a bar
 over the text offers **Convert**. It is one undo step, so undo brings the paste back.
 **Keep as pasted** leaves it alone, and so does carrying on typing.
-
-:::
-
-:::note[Planned]
-Rebinding the shortcuts in settings is planned. The keys are fixed for now.
-:::
 
 ## Settings
 
